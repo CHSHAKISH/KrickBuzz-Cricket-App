@@ -1,6 +1,6 @@
 import type { AuthResponse, LoginInput, SignupInput, User } from '@krikbuzz/shared';
 import { AppError } from '../errors.js';
-import type { PasswordHasher, TokenService, UserRepository } from './ports.js';
+import type { Account, PasswordHasher, TokenService, UserRepository } from './ports.js';
 
 export class AuthService {
   /** Checked when the email is unknown, so both failures take the same time. */
@@ -14,11 +14,11 @@ export class AuthService {
 
   async signup({ email, password, name }: SignupInput): Promise<AuthResponse> {
     const passwordHash = await this.passwords.hash(password);
-    const user = await this.users.createFan({ email, name, passwordHash });
-    if (!user) {
+    const account = await this.users.createFan({ email, name, passwordHash });
+    if (!account) {
       throw new AppError('conflict', 'EMAIL_TAKEN', 'An account with this email already exists.');
     }
-    return this.signIn(user);
+    return this.signIn(account);
   }
 
   async login({ email, password }: LoginInput): Promise<AuthResponse> {
@@ -33,24 +33,24 @@ export class AuthService {
         'The email or password is not correct.',
       );
     }
-    return this.signIn(found.user);
+    return this.signIn(found);
   }
 
   /**
-   * Loads the user on every request, so a removed account or a changed role
-   * takes effect at once instead of when the token expires.
+   * Loads the account on every request, so a removed account, a new password or
+   * a changed role takes effect at once instead of when the token expires.
    */
   async authenticate(token: string): Promise<User> {
-    const userId = await this.tokens.verify(token);
-    const user = userId === null ? null : await this.users.findById(userId);
-    if (!user) {
+    const session = await this.tokens.verify(token);
+    const account = session && (await this.users.findById(session.userId));
+    if (account?.sessionVersion !== session?.version || !account) {
       throw new AppError('unauthenticated', 'INVALID_TOKEN', 'Please log in again.');
     }
-    return user;
+    return account.user;
   }
 
-  private async signIn(user: User): Promise<AuthResponse> {
-    return { token: await this.tokens.issue(user.id), user };
+  private async signIn({ user, sessionVersion }: Account): Promise<AuthResponse> {
+    return { token: await this.tokens.issue({ userId: user.id, version: sessionVersion }), user };
   }
 
   private getDecoyHash(): Promise<string> {

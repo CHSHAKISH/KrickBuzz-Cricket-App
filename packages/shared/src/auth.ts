@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const ROLES = ['fan', 'admin'] as const;
 
 /** Trimmed and lower-cased, so the same address can never have two accounts. */
-const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
+export const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
 
 /** Letters, numbers and ordinary punctuation; no line breaks or invisible control characters. */
 const nameSchema = z

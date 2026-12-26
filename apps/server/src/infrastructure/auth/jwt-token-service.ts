@@ -1,10 +1,10 @@
 import { errors, jwtVerify, SignJWT } from 'jose';
-import type { TokenService } from '../../application/auth/ports.js';
+import type { Session, TokenService } from '../../application/auth/ports.js';
 
 const ALGORITHM = 'HS256';
 const ISSUER = 'krikbuzz-live';
 
-/** The token holds only the user id. The role is looked up, never trusted from the token. */
+/** The token never holds the role. That is looked up on each request instead. */
 export class JwtTokenService implements TokenService {
   private readonly key: Uint8Array;
 
@@ -15,9 +15,9 @@ export class JwtTokenService implements TokenService {
     this.key = new TextEncoder().encode(secret);
   }
 
-  issue(userId: string): Promise<string> {
+  issue({ userId, version }: Session): Promise<string> {
     const now = Math.floor(Date.now() / 1000);
-    return new SignJWT()
+    return new SignJWT({ ver: version })
       .setProtectedHeader({ alg: ALGORITHM })
       .setSubject(userId)
       .setIssuer(ISSUER)
@@ -27,7 +27,7 @@ export class JwtTokenService implements TokenService {
       .sign(this.key);
   }
 
-  async verify(token: string): Promise<string | null> {
+  async verify(token: string): Promise<Session | null> {
     try {
       const { payload } = await jwtVerify(token, this.key, {
         // Fixing the algorithm blocks tokens that claim "none" or another method.
@@ -36,7 +36,8 @@ export class JwtTokenService implements TokenService {
         audience: ISSUER,
         requiredClaims: ['sub', 'exp'],
       });
-      return payload.sub ?? null;
+      const { sub: userId, ver: version } = payload;
+      return userId !== undefined && typeof version === 'number' ? { userId, version } : null;
     } catch (error) {
       if (error instanceof errors.JOSEError) return null;
       throw error;

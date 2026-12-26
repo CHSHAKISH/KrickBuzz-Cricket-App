@@ -1,4 +1,4 @@
-import type { User } from '@krikbuzz/shared';
+import type { Role, User } from '@krikbuzz/shared';
 import type { RequestHandler, Response } from 'express';
 import type { AuthService } from '../../application/auth/auth-service.js';
 import { AppError } from '../../application/errors.js';
@@ -13,6 +13,16 @@ export function requireUser(auth: Pick<AuthService, 'authenticate'>): RequestHan
       throw new AppError('unauthenticated', 'LOGIN_REQUIRED', 'Please log in first.');
     }
     users.set(res, await auth.authenticate(token));
+    next();
+  };
+}
+
+/** Must follow `requireUser`. */
+export function requireRole(role: Role): RequestHandler {
+  return (_req, res, next) => {
+    if (currentUser(res).role !== role) {
+      throw new AppError('forbidden', 'FORBIDDEN', 'You are not allowed to do this.');
+    }
     next();
   };
 }

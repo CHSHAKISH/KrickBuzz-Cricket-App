@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { AuthService } from './application/auth/auth-service.js';
+import { syncAdmin } from './application/auth/sync-admin.js';
 import { MatchEngine } from './application/match-engine.js';
 import { MatchQueries } from './application/match-queries.js';
 import { RetentionJob } from './application/retention-job.js';
@@ -39,11 +40,15 @@ logger.info({ applied }, 'database is up to date');
 
 const matches = new PostgresMatchRepository(pool);
 const balls = new PostgresBallRepository(pool);
-const auth = new AuthService(
-  new PostgresUserRepository(pool),
-  new Argon2PasswordHasher(),
-  new JwtTokenService(env.JWT_SECRET),
-);
+const users = new PostgresUserRepository(pool);
+const passwords = new Argon2PasswordHasher();
+const auth = new AuthService(users, passwords, new JwtTokenService(env.JWT_SECRET));
+if (env.ADMIN_EMAIL !== undefined && env.ADMIN_PASSWORD !== undefined) {
+  await syncAdmin(users, passwords, logger, {
+    email: env.ADMIN_EMAIL,
+    password: env.ADMIN_PASSWORD,
+  });
+}
 const engine = new MatchEngine(DEMO_MATCH_ID, {
   matches,
   balls,

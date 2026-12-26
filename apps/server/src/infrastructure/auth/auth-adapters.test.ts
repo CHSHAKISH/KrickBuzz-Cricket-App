@@ -35,10 +35,11 @@ describe('Argon2PasswordHasher', () => {
 
 describe('JwtTokenService', () => {
   const secret = 'a'.repeat(32);
+  const session = { userId: 'user-1', version: 3 };
   const tokens = new JwtTokenService(secret);
 
   it('accepts its own token', async () => {
-    expect(await tokens.verify(await tokens.issue('user-1'))).toBe('user-1');
+    expect(await tokens.verify(await tokens.issue(session))).toEqual(session);
   });
 
   it('rejects forged, unsigned, expired and foreign tokens', async () => {
@@ -48,9 +49,9 @@ describe('JwtTokenService', () => {
       .setExpirationTime('1h')
       .sign(new TextEncoder().encode(secret));
     const bad = [
-      await new JwtTokenService('b'.repeat(32)).issue('user-1'),
+      await new JwtTokenService('b'.repeat(32)).issue(session),
       new UnsecuredJWT({ sub: 'user-1' }).setExpirationTime('1h').encode(),
-      await new JwtTokenService(secret, -10).issue('user-1'),
+      await new JwtTokenService(secret, -10).issue(session),
       foreign,
       'not-a-token',
     ];

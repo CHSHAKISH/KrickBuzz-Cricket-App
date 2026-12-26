@@ -16,6 +16,8 @@ describe('loadEnv', () => {
       DATABASE_URL,
       REDIS_URL: undefined,
       JWT_SECRET,
+      ADMIN_EMAIL: undefined,
+      ADMIN_PASSWORD: undefined,
     });
   });
 
@@ -47,6 +49,16 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ DATABASE_URL, JWT_SECRET: example })).not.toThrow();
     expect(() => loadEnv({ DATABASE_URL, JWT_SECRET: example, NODE_ENV: 'production' })).toThrow(
       /JWT_SECRET/,
+    );
+  });
+
+  it('needs both admin settings or neither, and no example password in production', () => {
+    const admin = { ADMIN_EMAIL: 'Boss@Example.com', ADMIN_PASSWORD: 'dev-only-password' };
+
+    expect(loadEnv({ ...required, ...admin }).ADMIN_EMAIL).toBe('boss@example.com');
+    expect(() => loadEnv({ ...required, ADMIN_EMAIL: admin.ADMIN_EMAIL })).toThrow(/together/);
+    expect(() => loadEnv({ ...required, ...admin, NODE_ENV: 'production' })).toThrow(
+      /ADMIN_PASSWORD/,
     );
   });
 

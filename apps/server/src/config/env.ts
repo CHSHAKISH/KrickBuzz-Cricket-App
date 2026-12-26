@@ -1,3 +1,4 @@
+import { emailSchema } from '@krikbuzz/shared';
 import { z } from 'zod';
 
 const LOG_LEVELS = ['trace', 'debug', 'info', 'warn', 'error', 'fatal', 'silent'] as const;
@@ -16,12 +17,30 @@ const envSchema = z.object({
   REDIS_URL: z.preprocess(blankAsUndefined, z.url({ protocol: /^rediss?$/ }).optional()),
   /** Signs login tokens. Changing it logs everyone out. */
   JWT_SECRET: z.string().min(32),
+  /** Set both to create the admin account; leave both out to have none. */
+  ADMIN_EMAIL: z.preprocess(blankAsUndefined, emailSchema.optional()),
+  ADMIN_PASSWORD: z.preprocess(blankAsUndefined, z.string().min(12).max(128).optional()),
 });
 
-const deployableSchema = envSchema.refine(
-  ({ NODE_ENV, JWT_SECRET }) => NODE_ENV !== 'production' || !JWT_SECRET.startsWith(DEV_ONLY),
-  { path: ['JWT_SECRET'], error: 'The example secret cannot be used in production' },
-);
+const deployableSchema = envSchema.superRefine((env, context) => {
+  if ((env.ADMIN_EMAIL === undefined) !== (env.ADMIN_PASSWORD === undefined)) {
+    context.addIssue({
+      code: 'custom',
+      path: ['ADMIN_EMAIL'],
+      message: 'Set ADMIN_EMAIL and ADMIN_PASSWORD together, or neither',
+    });
+  }
+  if (env.NODE_ENV !== 'production') return;
+  for (const name of ['JWT_SECRET', 'ADMIN_PASSWORD'] as const) {
+    if (env[name]?.startsWith(DEV_ONLY)) {
+      context.addIssue({
+        code: 'custom',
+        path: [name],
+        message: 'The example value cannot be used in production',
+      });
+    }
+  }
+});
 
 export type Env = Readonly<z.infer<typeof envSchema>>;
 
