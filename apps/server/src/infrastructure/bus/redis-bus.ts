@@ -27,6 +27,8 @@ export class RedisMessageBus implements MessageBus {
   private readonly channel: string;
   private readonly log: Log;
   private healthy = true;
+  /** Set only once Redis confirms; the client's own flag turns on when we merely ask. */
+  private subscribed = false;
 
   constructor({ url, log, channel = 'krikbuzz:live' }: RedisBusOptions) {
     this.channel = channel;
@@ -57,6 +59,7 @@ export class RedisMessageBus implements MessageBus {
       await this.subscriber.subscribe(this.channel, (text) => {
         this.receive(text);
       });
+      this.subscribed = true;
     };
     connect().catch((err: unknown) => {
       this.report(err);
@@ -64,7 +67,7 @@ export class RedisMessageBus implements MessageBus {
   }
 
   get isReady(): boolean {
-    return this.publisher.isReady && this.subscriber.isReady && this.subscriber.isPubSubActive;
+    return this.publisher.isReady && this.subscriber.isReady && this.subscribed;
   }
 
   publish(message: MatchMessage): void {
