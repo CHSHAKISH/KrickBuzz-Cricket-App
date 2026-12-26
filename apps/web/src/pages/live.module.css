@@ -1,0 +1,38 @@
+.page {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.previous {
+  padding: 0 16px;
+  color: var(--muted);
+}
+
+/* The scorecard has its own page on a phone. */
+.side {
+  display: none;
+}
+
+@media (min-width: 720px) {
+  .previous {
+    padding: 0;
+  }
+
+  .page {
+    margin-top: 16px;
+  }
+}
+
+@media (min-width: 960px) {
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
+    align-items: start;
+    gap: 16px;
+  }
+
+  .side {
+    display: block;
+  }
+}
