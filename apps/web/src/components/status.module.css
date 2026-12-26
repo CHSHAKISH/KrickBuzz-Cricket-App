@@ -1,0 +1,52 @@
+.banner {
+  padding: 10px 16px;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+
+.button {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 600;
+}
+
+.skeleton {
+  display: grid;
+  gap: 12px;
+}
+
+.block {
+  height: 64px;
+  background: var(--surface);
+  animation: breathe 1.4s ease-in-out infinite alternate;
+}
+
+.board {
+  height: 210px;
+  background: var(--board);
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.55;
+  }
+}
+
+@media (min-width: 720px) {
+  .banner {
+    margin-top: 16px;
+    border-radius: var(--radius);
+  }
+
+  .block {
+    border-radius: var(--radius);
+  }
+
+  .board {
+    margin-top: 16px;
+  }
+}
