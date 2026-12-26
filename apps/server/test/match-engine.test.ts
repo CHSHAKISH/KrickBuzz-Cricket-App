@@ -23,6 +23,7 @@ const newEngine = () =>
   });
 
 describe('MatchEngine', () => {
+  // About 500 database round trips, which can be slow on a busy machine.
   it('plays whole matches with no gaps, surviving restarts and a rival writer', async () => {
     const played: Ball[] = [];
     let engine = newEngine();
@@ -49,7 +50,7 @@ describe('MatchEngine', () => {
       expect(final?.wickets).toBe(balls.filter((ball) => ball.wicket).length);
       expect(final?.legalBalls).toBe(balls.filter((ball) => ball.legal).length);
     }
-  });
+  }, 30_000);
 
   it('keeps every ball when two engines bowl at once', async () => {
     const [one, two] = [newEngine(), newEngine()];

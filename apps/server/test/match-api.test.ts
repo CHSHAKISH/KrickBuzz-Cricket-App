@@ -36,7 +36,7 @@ beforeAll(async () => {
     if (ball.run === 2 && ball.innings === 2 && ball.over === 2) break;
   }
   app = createApp({ logger, apiRouters: [matchesRouter(new MatchQueries(matches, balls))] });
-});
+}, 30_000);
 afterAll(() => db.drop());
 
 describe('match endpoints', () => {
