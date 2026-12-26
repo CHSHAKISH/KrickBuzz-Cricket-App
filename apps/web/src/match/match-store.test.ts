@@ -1,4 +1,3 @@
-import type { Ball } from '@krikbuzz/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bowled, dot, FakeMatch } from '../../test/fake-match.js';
 import { MatchStore } from './match-store.js';
@@ -100,7 +99,7 @@ describe('MatchStore', () => {
     expect(FakeSocket.all).toHaveLength(2);
     expect(FakeSocket.last.since).toBe('5');
     answer();
-    FakeSocket.last.send(server.all[6] as Ball);
+    FakeSocket.last.send(server.all[6] ?? {});
 
     expect(seqs()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expectEverything();

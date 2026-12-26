@@ -3,11 +3,15 @@ import './styles/base.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app.js';
+import { MatchStore } from './match/match-store.js';
+
+const match = new MatchStore('demo');
+match.start();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('index.html has no #root element.');
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <App match={match} />
   </StrictMode>,
 );

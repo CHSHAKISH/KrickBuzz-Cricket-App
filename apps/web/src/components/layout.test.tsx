@@ -2,6 +2,10 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../app.js';
+import { MatchStore } from '../match/match-store.js';
+
+/** Never started, so it makes no requests. */
+const idle = new MatchStore('demo');
 
 beforeEach(() => {
   window.history.pushState(null, '', '/');
@@ -11,7 +15,7 @@ beforeEach(() => {
 
 describe('app frame', () => {
   it('marks the current page and moves the focus to a new one', async () => {
-    render(<App />);
+    render(<App match={idle} />);
     const scorecard = screen.getByRole('link', { name: 'Scorecard' });
     expect(screen.getByRole('link', { name: 'Live' }).getAttribute('aria-current')).toBe('page');
 
@@ -22,7 +26,7 @@ describe('app frame', () => {
   });
 
   it('remembers the chosen theme', async () => {
-    render(<App />);
+    render(<App match={idle} />);
     await userEvent.click(screen.getByRole('button', { name: 'Use dark theme' }));
 
     expect(document.documentElement.dataset.theme).toBe('dark');
@@ -32,7 +36,7 @@ describe('app frame', () => {
 
   it('explains an unknown address', () => {
     window.history.pushState(null, '', '/nope');
-    render(<App />);
+    render(<App match={idle} />);
 
     expect(screen.getByRole('heading', { name: 'This page does not exist' })).toBeDefined();
   });

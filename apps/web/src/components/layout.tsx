@@ -29,7 +29,7 @@ export function Layout({ children, account }: { children: ReactNode; account?: R
       <a className={styles.skip} href="#main">
         Skip to content
       </a>
-      <header className={styles.header}>
+      <header className={styles.header} data-theme="dark">
         <div className={styles.bar}>
           <Link href="/" className={styles.brand}>
             Krikbuzz Live

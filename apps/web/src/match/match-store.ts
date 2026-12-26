@@ -96,12 +96,16 @@ export class MatchStore {
   }
 
   private receive(message: LiveMessage): void {
-    if (message.type === 'welcome') {
-      // Some balls we asked for no longer exist, so start again from the full run.
-      if (message.gap) void this.load();
-    } else if (message.type === 'ball') {
-      this.waiting.push(message);
-      if (!this.loading) this.addWaiting();
+    // Types this version does not know are ignored, so the server can add new ones.
+    switch (message.type) {
+      case 'welcome':
+        // Some balls we asked for no longer exist, so start again from the full run.
+        if (message.gap) void this.load();
+        break;
+      case 'ball':
+        this.waiting.push(message);
+        if (!this.loading) this.addWaiting();
+        break;
     }
   }
 

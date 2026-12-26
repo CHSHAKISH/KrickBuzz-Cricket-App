@@ -1,0 +1,43 @@
+.mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 7px;
+  border-radius: 18px;
+  font: 600 19px/1 var(--display);
+  background: var(--surface-2);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.dot {
+  color: var(--muted);
+}
+
+.four,
+.six,
+.wicket {
+  color: var(--on-event);
+  box-shadow: none;
+}
+
+.four {
+  background: var(--four);
+}
+
+.six {
+  background: var(--six);
+}
+
+.wicket {
+  background: var(--wicket);
+}
+
+.extra {
+  background: none;
+  color: var(--extra);
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
