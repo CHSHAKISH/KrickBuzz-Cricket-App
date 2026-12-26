@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: ['format:check', 'lint', 'typecheck', 'test', 'build']
+        check: ['format:check', 'lint', 'typecheck', 'build']
     steps:
       - uses: actions/checkout@v7
         with:
@@ -31,6 +31,31 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run ${{ matrix.check }}
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: krikbuzz
+          POSTGRES_PASSWORD: krikbuzz_local
+          POSTGRES_DB: krikbuzz
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U krikbuzz" --health-interval 2s
+          --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
 
   secrets:
     name: secret scan
