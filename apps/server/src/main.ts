@@ -46,7 +46,8 @@ const simulator = new Simulator(engine, new PostgresSimulatorLease(pool), logger
   // The brief allows 3 seconds at most; this leaves room for a slow moment.
   intervalMs: 2_500,
   leaseTtlMs: 10_000,
-  retryMs: 1_000,
+  // Short enough that a handover during a deploy still fits inside 3 seconds.
+  retryMs: 400,
 });
 shutdown.register('simulator', () => simulator.stop());
 
