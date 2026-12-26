@@ -3,7 +3,10 @@ import { toBallMessage } from './messages.js';
 import type { BallReader, Log, MatchReader } from './ports.js';
 
 export interface BallFeedOptions {
-  /** Recent balls held in memory, so a rush of reconnecting fans does not reach the database. */
+  /**
+   * Recent balls held in memory, so a rush of reconnecting fans does not reach the
+   * database. A ball takes well under 1 KB, so thousands fit easily.
+   */
   keep: number;
   /** After this long without a ball, ask the database whether we missed one. */
   silenceMs: number;
@@ -13,13 +16,14 @@ export interface BallFeedOptions {
 export interface FeedListener {
   /** Called once, before any ball. */
   welcome(info: { lastSeq: number; gap: boolean }): void;
-  /** Sends older balls. Resolves when the connection is ready for more. */
+  /** Sends missed balls. Resolves when the connection is ready for more. */
   replay(balls: readonly Ball[]): Promise<void>;
   live(ball: Ball): void;
   isOpen(): boolean;
 }
 
 const REPLAY_CHUNK = 250;
+const CHECK_MS = 500;
 
 /**
  * The ordered stream of one match in this process. Messages between servers can
@@ -34,6 +38,8 @@ export class BallFeed {
   private catchingUp: Promise<void> | undefined;
   private catchUpAgain = false;
   private lastActivity = 0;
+  /** True while balls turn up in the database without being announced to us. */
+  private announcementsFailing = false;
   private timer: NodeJS.Timeout | undefined;
 
   constructor(
@@ -49,8 +55,8 @@ export class BallFeed {
     this.last = Math.max(0, (match?.lastSeq ?? 0) - this.options.keep);
     await this.catchUp();
     this.timer = setInterval(() => {
-      if (performance.now() - this.lastActivity >= this.options.silenceMs) void this.catchUp();
-    }, this.options.silenceMs / 4);
+      void this.checkForSilence();
+    }, CHECK_MS);
   }
 
   stop(): void {
@@ -59,6 +65,7 @@ export class BallFeed {
 
   /** Accepts a ball announced by this or another server. */
   receive(ball: Ball): void {
+    this.announcementsFailing = false;
     if (ball.seq <= this.last) return;
     if (ball.seq === this.last + 1 && !this.catchingUp) this.emit(ball);
     else void this.catchUp();
@@ -89,10 +96,17 @@ export class BallFeed {
     while (listener.isOpen()) {
       const oldest = this.recent[0]?.seq ?? this.last + 1;
       if (cursor >= oldest - 1) {
+        const missed = this.recent.slice(cursor - oldest + 1);
+        welcome();
+        if (missed.length > REPLAY_CHUNK) {
+          const part = missed.slice(0, REPLAY_CHUNK);
+          await listener.replay(part);
+          cursor = part.at(-1)?.seq ?? cursor;
+          continue;
+        }
         // No `await` from here on. Nothing else can run until the fan has joined,
         // so no ball can fall between the end of the replay and the live feed.
-        welcome();
-        for (const ball of this.recent) if (ball.seq > cursor) listener.live(ball);
+        void listener.replay(missed);
         this.listeners.add(listener);
         return;
       }
@@ -110,6 +124,16 @@ export class BallFeed {
 
   leave(listener: FeedListener): void {
     this.listeners.delete(listener);
+  }
+
+  /** Covers lost announcements, for example while Redis is down. */
+  private async checkForSilence(): Promise<void> {
+    const silent = performance.now() - this.lastActivity >= this.options.silenceMs;
+    if (!silent && !this.announcementsFailing) return;
+    const before = this.last;
+    await this.catchUp();
+    // Finding balls nobody announced means more will follow, so keep checking often.
+    if (this.last > before) this.announcementsFailing = true;
   }
 
   private emit(ball: Ball): void {

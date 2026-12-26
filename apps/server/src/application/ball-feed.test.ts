@@ -212,8 +212,36 @@ describe('unreliable messages between servers', () => {
     });
   });
 
-  it('gives every fan every ball once, in order, whatever goes wrong', async () => {
-    const store = await start(400, { silenceMs: 20 });
+  it('keeps checking often until announcements work again', async () => {
+    const store = await start(3, { silenceMs: 700 });
+    const fan = await join(3);
+    store.save();
+    await vi.waitFor(() => {
+      expect(fan.seqs).toEqual([4]);
+    }, 2_000);
+
+    // Found at the next check, without another full silence.
+    store.save();
+    await vi.waitFor(() => {
+      expect(fan.seqs).toEqual([4, 5]);
+    }, 650);
+
+    feed.receive(store.save());
+    const reads = store.reads;
+    await pause(550);
+    expect(store.reads).toBe(reads);
+  });
+
+  it('replays from memory without the database, however much was missed', async () => {
+    const store = await start(900, { keep: 1_000 });
+    const reads = store.reads;
+
+    expect((await join(0)).seqs).toEqual(range(1, 900));
+    expect(store.reads).toBe(reads);
+  });
+
+  it.each([10, 350, 2_000])('gives every fan every ball once, in order (keep %i)', async (keep) => {
+    const store = await start(400, { silenceMs: 20, keep });
     store.delay = () => Math.random() * 4;
     const joined: { fan: Fan; since: number }[] = [];
     const joining: Promise<void>[] = [];

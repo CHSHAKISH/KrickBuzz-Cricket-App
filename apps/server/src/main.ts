@@ -124,7 +124,11 @@ shutdown.register(
     }),
 );
 
-const feed = new BallFeed(DEMO_MATCH_ID, matches, balls, logger, { keep: 300, silenceMs: 4_000 });
+const feed = new BallFeed(DEMO_MATCH_ID, matches, balls, logger, {
+  // Everything the retention job keeps, so replays never need the database.
+  keep: 3_500,
+  silenceMs: 3_000,
+});
 await feed.start();
 shutdown.register('ball feed', () => {
   feed.stop();

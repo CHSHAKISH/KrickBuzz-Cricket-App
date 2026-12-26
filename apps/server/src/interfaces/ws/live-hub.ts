@@ -5,6 +5,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 import type { BallFeed, FeedListener } from '../../application/ball-feed.js';
 import type { Log } from '../../application/ports.js';
 import { addressOf } from '../client-address.js';
+import { encodeTextFrame } from './text-frame.js';
 
 export interface LiveHubOptions {
   trustedProxies: number;
@@ -37,10 +38,11 @@ export class LiveHub {
     maxPayload: MAX_INCOMING_BYTES,
     clientTracking: false,
     // Compressing every small message for every fan costs far more CPU than it saves.
+    // It must stay off: `follow` writes frames that are not compressed.
     perMessageDeflate: false,
   });
-  /** Each ball is turned into text once, however many fans are watching. */
-  private readonly texts = new WeakMap<Ball, string>();
+  /** Each ball is encoded once, however many fans are watching. */
+  private readonly frames = new WeakMap<Ball, Buffer>();
   private readonly connections = new Set<Connection>();
   private readonly perAddress = new Map<string, number>();
   private readonly heartbeat: NodeJS.Timeout;
@@ -94,7 +96,7 @@ export class LiveHub {
     this.server.handleUpgrade(req, socket, head, (ws) => {
       socket.off('error', ignore);
       this.accept(ws, address);
-      this.follow(ws, feed, matchId, since);
+      this.follow(ws, socket, feed, matchId, since);
     });
   };
 
@@ -147,6 +149,7 @@ export class LiveHub {
 
   private follow(
     socket: WebSocket,
+    transport: Duplex,
     feed: BallFeed,
     matchId: string,
     since: number | undefined,
@@ -166,24 +169,19 @@ export class LiveHub {
           socket.terminate();
           return;
         }
-        socket.send(this.textOf(ball));
+        if (listener.isOpen()) transport.write(this.frameOf(ball));
       },
       replay: (balls) =>
         new Promise((resolve) => {
-          balls.forEach((ball, index) => {
-            const isLast = index === balls.length - 1;
-            // Waiting until the last one has left keeps a slow phone from filling our
-            // memory, and lets live balls for other fans go out in between.
-            socket.send(
-              JSON.stringify(ball),
-              isLast
-                ? () => {
-                    resolve();
-                  }
-                : undefined,
-            );
+          if (balls.length === 0 || !listener.isOpen()) {
+            resolve();
+            return;
+          }
+          // Waiting until the batch has left keeps a slow phone from filling our
+          // memory, and lets live balls for other fans go out in between.
+          transport.write(Buffer.concat(balls.map((ball) => this.frameOf(ball))), () => {
+            resolve();
           });
-          if (balls.length === 0) resolve();
         }),
     };
     socket.on('close', () => {
@@ -195,13 +193,13 @@ export class LiveHub {
     });
   }
 
-  private textOf(ball: Ball): string {
-    let text = this.texts.get(ball);
-    if (text === undefined) {
-      text = JSON.stringify(ball);
-      this.texts.set(ball, text);
+  private frameOf(ball: Ball): Buffer {
+    let frame = this.frames.get(ball);
+    if (frame === undefined) {
+      frame = encodeTextFrame(JSON.stringify(ball));
+      this.frames.set(ball, frame);
     }
-    return text;
+    return frame;
   }
 
   /** A phone that loses its network says nothing, so silence is the only sign. */
