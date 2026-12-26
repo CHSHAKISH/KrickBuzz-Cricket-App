@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import compression from 'compression';
 import express, { type Express, type Router } from 'express';
 import { pinoHttp } from 'pino-http';
+import type { SerializedRequest, SerializedResponse } from 'pino';
 import type { Logger } from '../../infrastructure/logger.js';
 import { errorHandler, notFoundHandler } from './errors.js';
 import { securityHeaders } from './security.js';
@@ -30,6 +31,11 @@ export function createApp({ logger, apiRouters, trustedProxies = 0 }: AppDepende
         const id = randomUUID();
         res.setHeader('X-Request-Id', id);
         return id;
+      },
+      // Headers hold visitors' addresses, which we have no reason to keep.
+      serializers: {
+        req: ({ id, method, url }: SerializedRequest) => ({ id, method, url }),
+        res: ({ statusCode }: SerializedResponse) => ({ statusCode }),
       },
       // The uptime monitor calls this constantly; logging it would hide real traffic.
       autoLogging: { ignore: (req) => req.url === '/api/health' },

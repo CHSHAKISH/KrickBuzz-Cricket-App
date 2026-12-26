@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { pino } from 'pino';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { AppError } from '../../application/errors.js';
@@ -73,6 +74,25 @@ describe('HTTP app', () => {
 
     expect(response.status).toBe(413);
     expect(response.body).toMatchObject({ error: { code: 'BODY_TOO_LARGE' } });
+  });
+
+  it('logs each request without the address, token or browser of the visitor', async () => {
+    const lines: string[] = [];
+    const logger = pino({ level: 'info' }, { write: (line: string) => lines.push(line) });
+
+    await request(createApp({ logger, apiRouters: [] }))
+      .get('/api/nope')
+      .set({
+        'X-Forwarded-For': '203.0.113.7',
+        Authorization: 'Bearer abc',
+        'User-Agent': 'Phone',
+      });
+
+    expect(lines).toHaveLength(1);
+    // Exact, so any extra detail about the visitor fails the test.
+    const { req, res } = JSON.parse(lines[0] ?? '') as Record<string, unknown>;
+    expect(req).toEqual({ id: expect.any(String) as string, method: 'GET', url: '/api/nope' });
+    expect(res).toEqual({ statusCode: 404 });
   });
 
   it('sends security headers and does not reveal the framework', async () => {
