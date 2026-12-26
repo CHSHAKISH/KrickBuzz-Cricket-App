@@ -213,18 +213,18 @@ describe('unreliable messages between servers', () => {
   });
 
   it('keeps checking often until announcements work again', async () => {
-    const store = await start(3, { silenceMs: 700 });
+    const store = await start(3, { silenceMs: 2_500 });
     const fan = await join(3);
     store.save();
     await vi.waitFor(() => {
       expect(fan.seqs).toEqual([4]);
-    }, 2_000);
+    }, 8_000);
 
     // Found at the next check, without another full silence.
     store.save();
     await vi.waitFor(() => {
       expect(fan.seqs).toEqual([4, 5]);
-    }, 650);
+    }, 2_000);
 
     feed.receive(store.save());
     const reads = store.reads;

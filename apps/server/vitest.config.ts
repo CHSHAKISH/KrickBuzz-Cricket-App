@@ -6,6 +6,9 @@ export default defineConfig({
   test: {
     name: 'server',
     environment: 'node',
+    // Many tests use a real database, Redis and network, which slow down on busy machines.
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
     include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
   },
 });

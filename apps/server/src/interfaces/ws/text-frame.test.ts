@@ -1,8 +1,9 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { WebSocket, WebSocketServer } from 'ws';
 import { encodeTextFrame } from './text-frame.js';
+import { eventually } from '../../../test/eventually.js';
 
 describe('encodeTextFrame', () => {
   it('is understood by a real client at every length, mixed with normal messages', async () => {
@@ -25,7 +26,7 @@ describe('encodeTextFrame', () => {
       expect(isBinary).toBe(false);
       received.push(data.toString());
     });
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(received).toHaveLength(texts.length * 2);
     });
     client.terminate();

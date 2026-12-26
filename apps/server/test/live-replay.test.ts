@@ -1,5 +1,5 @@
 import type { Server } from 'node:http';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BallFeed } from '../src/application/ball-feed.js';
 import { MatchEngine } from '../src/application/match-engine.js';
 import { InMemoryMessageBus } from '../src/infrastructure/bus/in-memory-bus.js';
@@ -10,6 +10,7 @@ import { createLogger } from '../src/infrastructure/logger.js';
 import { LiveHub } from '../src/interfaces/ws/live-hub.js';
 import { createTestDatabase, type TestDatabase } from './database.js';
 import { listen, LiveClient } from './live-client.js';
+import { eventually } from './eventually.js';
 
 const log = createLogger('silent');
 
@@ -68,7 +69,7 @@ describe('reconnecting over a real connection', () => {
     let last = 0;
     for (let i = 0; i < 30; i += 1) last = (await engine.bowl()).seq;
 
-    await vi.waitFor(() => {
+    await eventually(() => {
       for (const { seqs } of fans) expect(seqs.at(-1)).toBe(last);
     });
     fans.forEach((fan, i) => {
@@ -81,7 +82,7 @@ describe('reconnecting over a real connection', () => {
   it('sends exactly what the REST endpoint would', async () => {
     const fan = new LiveClient(port, 'matchId=demo&since=0');
     const saved = await balls.listSince('demo', 0);
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(fan.balls).toHaveLength(saved.length);
     });
 
@@ -92,22 +93,22 @@ describe('reconnecting over a real connection', () => {
 
   it('covers a fan who drops out and returns', async () => {
     const before = new LiveClient(port, 'matchId=demo');
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(before.welcome).toBeDefined();
     });
     const first = await engine.bowl();
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(before.seqs).toEqual([first.seq]);
     });
     before.socket.terminate();
     for (let i = 0; i < 7; i += 1) await engine.bowl();
 
     const after = new LiveClient(port, `matchId=demo&since=${before.seqs.at(-1) ?? 0}`);
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(after.welcome).toBeDefined();
     });
     const last = await engine.bowl();
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(after.seqs.at(-1)).toBe(last.seq);
     });
 

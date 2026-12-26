@@ -6,6 +6,7 @@ import type { MessageBus } from '../src/application/ports.js';
 import { InMemoryMessageBus } from '../src/infrastructure/bus/in-memory-bus.js';
 import { RedisMessageBus } from '../src/infrastructure/bus/redis-bus.js';
 import { makeBall } from './live-client.js';
+import { eventually } from './eventually.js';
 
 const url = process.env.TEST_REDIS_URL ?? 'redis://localhost:6379';
 const silent = { info: () => undefined, warn: () => undefined, error: () => undefined };
@@ -15,7 +16,7 @@ async function redisBus(channel = `test:${randomUUID()}`, log = silent) {
   const bus = new RedisMessageBus({ url, channel, log });
   open.push(bus);
   bus.start();
-  await vi.waitFor(() => {
+  await eventually(() => {
     expect(bus.isReady).toBe(true);
   });
   return bus;
@@ -62,12 +63,12 @@ describe('RedisMessageBus between servers', () => {
     const [a, b] = await Promise.all([redisBus(channel), redisBus(channel)]);
     const [seenByA, seenByB] = [collect(a), collect(b)];
     a.publish(makeBall(1));
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(seenByB.seqs).toEqual([1]);
     });
     b.publish(makeBall(2));
 
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect([seenByA.seqs, seenByB.seqs]).toEqual([
         [1, 2],
         [1, 2],
@@ -87,7 +88,7 @@ describe('RedisMessageBus between servers', () => {
     await raw.publish(channel, JSON.stringify({ origin: 'x', message: makeBall(9) }));
     raw.destroy();
 
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(seqs).toEqual([9]);
     });
   });
@@ -97,7 +98,7 @@ describe('RedisMessageBus between servers', () => {
     const bus = new RedisMessageBus({ url: 'redis://localhost:1', log: { ...silent, error } });
     const { seqs } = collect(bus);
     bus.start();
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(error).toHaveBeenCalled();
     });
     bus.publish(makeBall(1));

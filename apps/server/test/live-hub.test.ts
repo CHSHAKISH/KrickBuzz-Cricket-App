@@ -1,9 +1,10 @@
 import type { Server } from 'node:http';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { BallFeed } from '../src/application/ball-feed.js';
 import type { BallReader, MatchReader } from '../src/application/ports.js';
 import { LiveHub, type LiveHubOptions } from '../src/interfaces/ws/live-hub.js';
 import { listen, LiveClient, makeBall, refusedStatus } from './live-client.js';
+import { eventually } from './eventually.js';
 
 const log = { info: () => undefined, warn: () => undefined, error: () => undefined };
 
@@ -41,7 +42,7 @@ async function start(options: Partial<LiveHubOptions> = {}) {
 }
 async function connect(count: number, query = 'matchId=demo') {
   const clients = Array.from({ length: count }, () => new LiveClient(port, query));
-  await vi.waitFor(() => {
+  await eventually(() => {
     expect(clients.every(({ welcome }) => welcome)).toBe(true);
   });
   return clients;
@@ -61,7 +62,7 @@ describe('LiveHub', () => {
     demo.receive(makeBall(2));
     other.receive(makeBall(1, 'other'));
 
-    await vi.waitFor(() => {
+    await eventually(() => {
       for (const { seqs } of fans) expect(seqs).toEqual([1, 2]);
       expect(stranger?.balls).toEqual([makeBall(1, 'other')]);
     });
@@ -85,7 +86,7 @@ describe('LiveHub', () => {
     expect(await refusedStatus(port, '/ws?matchId=demo')).toBe(429);
 
     first?.socket.close();
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(hub.size).toBe(1);
     });
     await connect(1);
@@ -103,7 +104,7 @@ describe('LiveHub', () => {
     const silent = new LiveClient(port, 'matchId=demo', { autoPong: false });
     const [healthy] = await connect(1);
 
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(silent.closeCode).toBe(1006);
     });
     expect(healthy?.closeCode).toBeUndefined();
@@ -117,7 +118,7 @@ describe('LiveHub', () => {
     for (let i = 0; i < 60; i += 1) flooder?.socket.send('x');
     shouter?.socket.send('x'.repeat(2_000));
 
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect([flooder?.closeCode, shouter?.closeCode]).toEqual([1008, 1009]);
     });
   });
@@ -131,7 +132,7 @@ describe('LiveHub', () => {
     while (hub.size === 2 && seq < 100_000) {
       for (let i = 0; i < 500; i += 1) demo.receive(makeBall((seq += 1)));
       // The healthy fan reads between bursts; the paused one does not.
-      await vi.waitFor(() => {
+      await eventually(() => {
         expect(healthy?.balls.length).toBe(seq);
       });
     }
@@ -146,7 +147,7 @@ describe('LiveHub', () => {
     await hub.close();
 
     expect(hub.size).toBe(0);
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(fans.map(({ closeCode }) => closeCode)).toEqual([1001, 1001, 1001]);
     });
   });
