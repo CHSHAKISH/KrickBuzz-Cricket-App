@@ -131,10 +131,10 @@ export class PostgresBallRepository implements BallReader, BallWriter, BallPrune
     return rows[0] ? { seq: rows[0].seq, at: rows[0].created_at } : null;
   }
 
-  async listSince(matchId: string, since: number): Promise<BallRecord[]> {
+  async listSince(matchId: string, since: number, limit?: number): Promise<BallRecord[]> {
     const { rows } = await this.pool.query<BallRow>(
-      `${SELECT_BALLS} WHERE b.match_id = $1 AND b.seq > $2 ORDER BY b.seq`,
-      [matchId, since],
+      `${SELECT_BALLS} WHERE b.match_id = $1 AND b.seq > $2 ORDER BY b.seq LIMIT $3`,
+      [matchId, since, limit ?? null],
     );
     return rows.map(toBall);
   }

@@ -1,8 +1,9 @@
 import { STATUS_CODES, type IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
-import { liveQuerySchema, type Welcome } from '@krikbuzz/shared';
-import { WebSocketServer, type WebSocket } from 'ws';
-import type { Log, MatchMessage } from '../../application/ports.js';
+import { liveQuerySchema, type Ball, type Welcome } from '@krikbuzz/shared';
+import { WebSocket, WebSocketServer } from 'ws';
+import type { BallFeed, FeedListener } from '../../application/ball-feed.js';
+import type { Log } from '../../application/ports.js';
 import { addressOf } from '../client-address.js';
 
 export interface LiveHubOptions {
@@ -18,7 +19,7 @@ export interface LiveHubOptions {
 const MAX_INCOMING_BYTES = 1_024;
 const MAX_INCOMING_PER_HEARTBEAT = 50;
 
-const CLOSE = { goingAway: 1001, policy: 1008 } as const;
+const CLOSE = { goingAway: 1001, policy: 1008, serverError: 1011 } as const;
 
 interface Connection {
   readonly socket: WebSocket;
@@ -27,7 +28,7 @@ interface Connection {
   incoming: number;
 }
 
-/** Keeps the open connections of this process and sends messages to everyone in a match. */
+/** Keeps the open connections of this process and gives each one its match feed. */
 export class LiveHub {
   private readonly server = new WebSocketServer({
     noServer: true,
@@ -36,18 +37,18 @@ export class LiveHub {
     // Compressing every small message for every fan costs far more CPU than it saves.
     perMessageDeflate: false,
   });
-  private readonly rooms: ReadonlyMap<string, Set<Connection>>;
+  /** Each ball is turned into text once, however many fans are watching. */
+  private readonly texts = new WeakMap<Ball, string>();
   private readonly connections = new Set<Connection>();
   private readonly perAddress = new Map<string, number>();
   private readonly heartbeat: NodeJS.Timeout;
   private closing = false;
 
   constructor(
-    matchIds: readonly string[],
+    private readonly feeds: ReadonlyMap<string, BallFeed>,
     private readonly log: Log,
     private readonly options: LiveHubOptions,
   ) {
-    this.rooms = new Map(matchIds.map((id) => [id, new Set()]));
     this.heartbeat = setInterval(() => {
       this.checkConnections();
     }, options.heartbeatMs);
@@ -73,8 +74,9 @@ export class LiveHub {
       refuse(socket, 400, 'INVALID_INPUT');
       return;
     }
-    const room = this.rooms.get(query.data.matchId);
-    if (!room) {
+    const { matchId, since } = query.data;
+    const feed = this.feeds.get(matchId);
+    if (!feed) {
       refuse(socket, 404, 'MATCH_NOT_FOUND');
       return;
     }
@@ -89,15 +91,10 @@ export class LiveHub {
     }
     this.server.handleUpgrade(req, socket, head, (ws) => {
       socket.off('error', ignore);
-      this.accept(ws, address, query.data.matchId, room);
+      this.accept(ws, address);
+      this.follow(ws, feed, matchId, since);
     });
   };
-
-  broadcast(message: MatchMessage): void {
-    // Turned into text once, however many fans are watching.
-    const text = JSON.stringify(message);
-    for (const { socket } of this.rooms.get(message.matchId) ?? []) socket.send(text);
-  }
 
   /** Tells every client to reconnect elsewhere, then drops any that do not answer. */
   async close(graceMs = 1_000): Promise<void> {
@@ -120,13 +117,12 @@ export class LiveHub {
     clearTimeout(timer);
   }
 
-  private accept(socket: WebSocket, address: string, matchId: string, room: Set<Connection>): void {
+  private accept(socket: WebSocket, address: string): void {
     const connection: Connection = { socket, alive: true, incoming: 0 };
     this.connections.add(connection);
     this.perAddress.set(address, (this.perAddress.get(address) ?? 0) + 1);
 
     socket.on('close', () => {
-      room.delete(connection);
       this.connections.delete(connection);
       const left = (this.perAddress.get(address) ?? 1) - 1;
       if (left > 0) this.perAddress.set(address, left);
@@ -145,16 +141,58 @@ export class LiveHub {
         socket.close(CLOSE.policy, 'Too many messages');
       }
     });
+  }
 
-    const welcome: Welcome = {
-      type: 'welcome',
-      matchId,
-      lastSeq: 0,
-      gap: false,
-      serverTime: new Date().toISOString(),
+  private follow(
+    socket: WebSocket,
+    feed: BallFeed,
+    matchId: string,
+    since: number | undefined,
+  ): void {
+    const listener: FeedListener = {
+      isOpen: () => socket.readyState === WebSocket.OPEN,
+      welcome: ({ lastSeq, gap }) => {
+        const serverTime = new Date().toISOString();
+        const welcome: Welcome = { type: 'welcome', matchId, lastSeq, gap, serverTime };
+        socket.send(JSON.stringify(welcome));
+      },
+      live: (ball) => {
+        socket.send(this.textOf(ball));
+      },
+      replay: (balls) =>
+        new Promise((resolve) => {
+          balls.forEach((ball, index) => {
+            const isLast = index === balls.length - 1;
+            // Waiting until the last one has left keeps a slow phone from filling our
+            // memory, and lets live balls for other fans go out in between.
+            socket.send(
+              JSON.stringify(ball),
+              isLast
+                ? () => {
+                    resolve();
+                  }
+                : undefined,
+            );
+          });
+          if (balls.length === 0) resolve();
+        }),
     };
-    socket.send(JSON.stringify(welcome));
-    room.add(connection);
+    socket.on('close', () => {
+      feed.leave(listener);
+    });
+    feed.join(since, listener).catch((err: unknown) => {
+      this.log.error({ err, matchId }, 'could not replay balls');
+      socket.close(CLOSE.serverError, 'Please reconnect');
+    });
+  }
+
+  private textOf(ball: Ball): string {
+    let text = this.texts.get(ball);
+    if (text === undefined) {
+      text = JSON.stringify(ball);
+      this.texts.set(ball, text);
+    }
+    return text;
   }
 
   /** A phone that loses its network says nothing, so silence is the only sign. */

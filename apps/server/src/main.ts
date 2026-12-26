@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { AuthService } from './application/auth/auth-service.js';
 import { syncAdmin } from './application/auth/sync-admin.js';
+import { BallFeed } from './application/ball-feed.js';
 import { MatchEngine } from './application/match-engine.js';
 import { MatchQueries } from './application/match-queries.js';
 import { RateLimiter } from './application/rate-limiter.js';
@@ -112,14 +113,21 @@ shutdown.register(
     }),
 );
 
-const hub = new LiveHub([DEMO_MATCH_ID], logger, {
+const feed = new BallFeed(DEMO_MATCH_ID, matches, balls, logger, { keep: 300, silenceMs: 4_000 });
+await feed.start();
+shutdown.register('ball feed', () => {
+  feed.stop();
+  return Promise.resolve();
+});
+
+const hub = new LiveHub(new Map([[DEMO_MATCH_ID, feed]]), logger, {
   trustedProxies: env.TRUSTED_PROXIES,
   maxConnections: 1_000,
   maxPerAddress: 200,
   heartbeatMs: 25_000,
 });
 bus.subscribe((message) => {
-  hub.broadcast(message);
+  feed.receive(message);
 });
 server.on('upgrade', hub.upgrade);
 shutdown.register('live hub', () => hub.close());

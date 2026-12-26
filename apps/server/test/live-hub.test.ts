@@ -1,16 +1,35 @@
 import type { Server } from 'node:http';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BallFeed } from '../src/application/ball-feed.js';
+import type { BallReader, MatchReader } from '../src/application/ports.js';
 import { LiveHub, type LiveHubOptions } from '../src/interfaces/ws/live-hub.js';
 import { listen, LiveClient, makeBall, refusedStatus } from './live-client.js';
 
 const log = { info: () => undefined, warn: () => undefined, error: () => undefined };
 
+const emptyStore: MatchReader & BallReader = {
+  list: () => Promise.resolve([]),
+  find: () => Promise.resolve(null),
+  listSince: () => Promise.resolve([]),
+  listRun: () => Promise.resolve([]),
+};
+const makeFeed = (matchId: string) =>
+  new BallFeed(matchId, emptyStore, emptyStore, log, { keep: 100, silenceMs: 60_000 });
+
+let demo: BallFeed;
+let other: BallFeed;
 let hub: LiveHub;
 let server: Server;
 let port: number;
 
 async function start(options: Partial<LiveHubOptions> = {}) {
-  hub = new LiveHub(['demo', 'other'], log, {
+  demo = makeFeed('demo');
+  other = makeFeed('other');
+  const feeds = new Map([
+    ['demo', demo],
+    ['other', other],
+  ]);
+  hub = new LiveHub(feeds, log, {
     trustedProxies: 0,
     maxConnections: 100,
     maxPerAddress: 100,
@@ -37,9 +56,9 @@ describe('LiveHub', () => {
     const fans = await connect(20);
     const [stranger] = await connect(1, 'matchId=other');
 
-    hub.broadcast(makeBall(1));
-    hub.broadcast(makeBall(2));
-    hub.broadcast(makeBall(1, 'other'));
+    demo.receive(makeBall(1));
+    demo.receive(makeBall(2));
+    other.receive(makeBall(1, 'other'));
 
     await vi.waitFor(() => {
       for (const { seqs } of fans) expect(seqs).toEqual([1, 2]);

@@ -55,8 +55,8 @@ export interface MatchReader {
 }
 
 export interface BallReader {
-  /** Every saved ball after `since`, in order. */
-  listSince(matchId: string, since: number): Promise<BallRecord[]>;
+  /** Saved balls after `since`, in order: all of them, or the first `limit`. */
+  listSince(matchId: string, since: number, limit?: number): Promise<BallRecord[]>;
   listRun(matchId: string, run: number): Promise<BallRecord[]>;
 }
 
