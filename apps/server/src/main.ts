@@ -130,6 +130,12 @@ server.once('error', (err) => {
 });
 server.listen(env.PORT, () => {
   logger.info({ port: env.PORT }, 'server listening');
+  if (env.NODE_ENV === 'development') {
+    // A plain link that terminals make clickable, instead of one buried in a JSON log line.
+    process.stdout.write(
+      `\n  Krikbuzz Live is running: http://localhost:${env.PORT}/api/matches\n\n`,
+    );
+  }
   simulator.start();
   retention.start();
 });
