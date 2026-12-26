@@ -24,3 +24,18 @@ Then open <http://localhost:3000/api/health>, which returns `{"status":"ok"}`.
 | `npm run typecheck`    | Checks types                     |
 | `npm run format:check` | Checks formatting                |
 | `npm run build`        | Builds for production            |
+
+## Test realtime delivery
+
+With a server running, this connects 50 fans, makes some of them drop out and return, and checks that every ball arrives in order within a second:
+
+```sh
+npm run load-test -- --url http://localhost:3000 --clients 50 --seconds 45
+```
+
+To run two servers behind a load balancer, sharing balls through Redis:
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.scale.yml up -d --build --wait
+npm run load-test -- --url http://localhost:8080
+```

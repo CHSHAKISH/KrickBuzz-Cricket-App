@@ -63,6 +63,25 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm test
 
+  two-servers:
+    name: two servers, 50 fans
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: docker compose -f docker-compose.yml -f docker-compose.scale.yml up -d --build --wait
+      - run: npm run load-test -- --url http://localhost:8080 --seconds 24
+      - name: Show server logs
+        if: failure()
+        run: docker compose -f docker-compose.yml -f docker-compose.scale.yml logs --tail 100
+
   secrets:
     name: secret scan
     runs-on: ubuntu-latest
