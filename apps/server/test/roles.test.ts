@@ -13,6 +13,7 @@ import { createApp } from '../src/interfaces/http/app.js';
 import { authRouter } from '../src/interfaces/http/auth.js';
 import { requireRole, requireUser } from '../src/interfaces/http/authenticate.js';
 import { createTestDatabase, type TestDatabase } from './database.js';
+import { testLimits } from './limits.js';
 
 const logger = createLogger('silent');
 const passwords = new Argon2PasswordHasher({ memory: 64, passes: 1, parallelism: 1 });
@@ -30,7 +31,7 @@ beforeAll(async () => {
   const secret = Router().get('/secret', requireUser(auth), requireRole('admin'), (_req, res) => {
     res.json({ ok: true });
   });
-  app = createApp({ logger, apiRouters: [authRouter(auth), secret] });
+  app = createApp({ logger, apiRouters: [authRouter(auth, testLimits()), secret] });
 });
 afterAll(() => db.drop());
 

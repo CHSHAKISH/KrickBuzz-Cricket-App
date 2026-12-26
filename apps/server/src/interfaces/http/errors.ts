@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { AppError, type ErrorKind } from '../../application/errors.js';
+import { RateLimitError } from '../../application/rate-limiter.js';
 
 const STATUS_BY_KIND: Record<ErrorKind, number> = {
   invalid_input: 400,
@@ -57,6 +58,7 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, next
   }
   const { status, code, message } = describeError(error);
   if (status >= 500) req.log.error({ err: error }, 'request failed');
+  if (error instanceof RateLimitError) res.set('Retry-After', String(error.retryAfterSeconds));
   if (status === 401) res.set('WWW-Authenticate', 'Bearer');
   res.status(status).json({ error: { code, message, requestId: req.id } });
 };

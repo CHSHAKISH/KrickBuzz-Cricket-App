@@ -75,9 +75,14 @@ describe('HTTP app', () => {
     expect(response.body).toMatchObject({ error: { code: 'BODY_TOO_LARGE' } });
   });
 
-  it('does not reveal the framework', async () => {
+  it('sends security headers and does not reveal the framework', async () => {
     const response = await request(buildApp()).get('/api/health');
 
+    expect(response.headers['content-security-policy']).toContain("default-src 'self'");
+    expect(response.headers['content-security-policy']).toContain("frame-ancestors 'none'");
+    expect(response.headers['content-security-policy']).not.toContain('unsafe-inline');
+    expect(response.headers['x-content-type-options']).toBe('nosniff');
+    expect(response.headers).toHaveProperty('strict-transport-security');
     expect(response.headers).not.toHaveProperty('x-powered-by');
   });
 });

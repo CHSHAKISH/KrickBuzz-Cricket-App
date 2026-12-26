@@ -11,6 +11,7 @@ import { createLogger } from '../src/infrastructure/logger.js';
 import { createApp } from '../src/interfaces/http/app.js';
 import { authRouter } from '../src/interfaces/http/auth.js';
 import { createTestDatabase, type TestDatabase } from './database.js';
+import { testLimits } from './limits.js';
 
 let db: TestDatabase;
 let app: Express;
@@ -23,7 +24,11 @@ beforeAll(async () => {
     new Argon2PasswordHasher({ memory: 64, passes: 1, parallelism: 1 }),
     new JwtTokenService('s'.repeat(32)),
   );
-  app = createApp({ logger: createLogger('silent'), apiRouters: [authRouter(auth)] });
+  app = createApp({
+    logger: createLogger('silent'),
+    apiRouters: [authRouter(auth, testLimits({ failedLogins: 3, perAddress: 40 }))],
+    trustedProxies: 1,
+  });
 });
 afterAll(() => db.drop());
 
@@ -101,6 +106,36 @@ describe('sign up and log in', () => {
     const response = await me(token).expect(401);
 
     expect(response.headers['www-authenticate']).toBe('Bearer');
+  });
+
+  it('blocks repeated wrong passwords, but only for that caller and account', async () => {
+    const target = { email: 'target@example.com', password: 'right-password' };
+    await signup({ ...target, name: 'Target' }).expect(201);
+    const from = (address: string, password: string) =>
+      login({ email: target.email, password }).set('X-Forwarded-For', address);
+
+    // Correct logins are refunded, so they never use up the allowance.
+    for (let i = 0; i < 5; i += 1) await from('198.51.100.1', target.password).expect(200);
+    const guesses = await Promise.all(
+      Array.from({ length: 6 }, () => from('198.51.100.1', 'wrong-password')),
+    );
+    expect(guesses.map(({ status }) => status).sort()).toEqual([401, 401, 401, 429, 429, 429]);
+
+    const blocked = await from('198.51.100.1', target.password).expect(429);
+    expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0);
+    await from('198.51.100.2', target.password).expect(200);
+  });
+
+  it('limits sign-ups and logins from one address', async () => {
+    const attempts = Array.from({ length: 41 }, (_, i) =>
+      login({ email: `guess${i}@example.com`, password: 'x' }).set(
+        'X-Forwarded-For',
+        '203.0.113.9',
+      ),
+    );
+    const statuses = (await Promise.all(attempts)).map(({ status }) => status);
+
+    expect(statuses.filter((status) => status === 429)).toHaveLength(1);
   });
 
   it('stops accepting a token as soon as the account is removed', async () => {

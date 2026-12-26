@@ -4,6 +4,7 @@ import { AuthService } from './application/auth/auth-service.js';
 import { syncAdmin } from './application/auth/sync-admin.js';
 import { MatchEngine } from './application/match-engine.js';
 import { MatchQueries } from './application/match-queries.js';
+import { RateLimiter } from './application/rate-limiter.js';
 import { RetentionJob } from './application/retention-job.js';
 import { SimulateBalls } from './application/simulate-balls.js';
 import { Simulator } from './application/simulator.js';
@@ -71,16 +72,28 @@ shutdown.register('simulator', () => simulator.stop());
 const retention = new RetentionJob(balls, logger, { keepRuns: 12, everyMs: 10 * 60_000 });
 shutdown.register('retention job', () => retention.stop());
 
+const app = createApp({
+  logger,
+  trustedProxies: env.TRUSTED_PROXIES,
+  apiRouters: [
+    healthRouter(),
+    authRouter(auth, {
+      perAddress: new RateLimiter({ limit: 200, windowMs: 5 * 60_000 }),
+      failedLogins: new RateLimiter({ limit: 10, windowMs: 5 * 60_000 }),
+    }),
+    matchesRouter(new MatchQueries(matches, balls)),
+    simulateRouter(auth, new SimulateBalls(new Map([[DEMO_MATCH_ID, engine]]))),
+  ],
+});
 const server = createServer(
-  createApp({
-    logger,
-    apiRouters: [
-      healthRouter(),
-      authRouter(auth),
-      matchesRouter(new MatchQueries(matches, balls)),
-      simulateRouter(auth, new SimulateBalls(new Map([[DEMO_MATCH_ID, engine]]))),
-    ],
-  }),
+  {
+    // Cuts off clients that send a request very slowly to tie up connections.
+    headersTimeout: 10_000,
+    requestTimeout: 15_000,
+    // Longer than a hosting proxy keeps idle connections, to avoid random 502 errors.
+    keepAliveTimeout: 120_000,
+  },
+  app,
 );
 
 shutdown.register(

@@ -13,6 +13,7 @@ describe('loadEnv', () => {
       NODE_ENV: 'development',
       PORT: 3000,
       LOG_LEVEL: 'info',
+      TRUSTED_PROXIES: 0,
       DATABASE_URL,
       REDIS_URL: undefined,
       JWT_SECRET,

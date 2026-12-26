@@ -4,6 +4,7 @@ import express, { type Express, type Router } from 'express';
 import { pinoHttp } from 'pino-http';
 import type { Logger } from '../../infrastructure/logger.js';
 import { errorHandler, notFoundHandler } from './errors.js';
+import { securityHeaders } from './security.js';
 
 const MAX_BODY_SIZE = '16kb';
 
@@ -11,11 +12,17 @@ export interface AppDependencies {
   logger: Logger;
   /** Feature routers, all mounted under /api. */
   apiRouters: readonly Router[];
+  /**
+   * How many proxies in front of us add to X-Forwarded-For. Too high lets
+   * callers fake their address; too low makes everyone look like the proxy.
+   */
+  trustedProxies?: number;
 }
 
-export function createApp({ logger, apiRouters }: AppDependencies): Express {
+export function createApp({ logger, apiRouters, trustedProxies = 0 }: AppDependencies): Express {
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', trustedProxies);
   app.use(
     pinoHttp({
       logger,
@@ -28,6 +35,7 @@ export function createApp({ logger, apiRouters }: AppDependencies): Express {
       autoLogging: { ignore: (req) => req.url === '/api/health' },
     }),
   );
+  app.use(securityHeaders());
   app.use(compression());
   app.use(express.json({ limit: MAX_BODY_SIZE }));
   for (const router of apiRouters) app.use('/api', router);
