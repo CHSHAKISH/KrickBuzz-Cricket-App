@@ -1,0 +1,35 @@
+import { randomUUID } from 'node:crypto';
+import express, { type Express, type Router } from 'express';
+import { pinoHttp } from 'pino-http';
+import type { Logger } from '../../infrastructure/logger.js';
+import { errorHandler, notFoundHandler } from './errors.js';
+
+const MAX_BODY_SIZE = '16kb';
+
+export interface AppDependencies {
+  logger: Logger;
+  /** Feature routers, all mounted under /api. */
+  apiRouters: readonly Router[];
+}
+
+export function createApp({ logger, apiRouters }: AppDependencies): Express {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(
+    pinoHttp({
+      logger,
+      genReqId: (_req, res) => {
+        const id = randomUUID();
+        res.setHeader('X-Request-Id', id);
+        return id;
+      },
+      // The uptime monitor calls this constantly; logging it would hide real traffic.
+      autoLogging: { ignore: (req) => req.url === '/api/health' },
+    }),
+  );
+  app.use(express.json({ limit: MAX_BODY_SIZE }));
+  for (const router of apiRouters) app.use('/api', router);
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+  return app;
+}

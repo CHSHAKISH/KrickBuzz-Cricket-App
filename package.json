@@ -19,7 +19,8 @@
     "format:check": "prettier --check .",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "start": "npm run start --workspace @krikbuzz/server"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
