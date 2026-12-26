@@ -3,15 +3,18 @@ import './styles/base.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app.js';
+import { SessionStore } from './auth/session-store.js';
 import { MatchStore } from './match/match-store.js';
 
 const match = new MatchStore('demo');
 match.start();
+const session = new SessionStore();
+session.start();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('index.html has no #root element.');
 createRoot(root).render(
   <StrictMode>
-    <App match={match} />
+    <App match={match} session={session} />
   </StrictMode>,
 );

@@ -1,34 +1,47 @@
 import { Link, Route, Switch } from 'wouter';
+import { SessionProvider } from './auth/session-context.js';
+import type { SessionStore } from './auth/session-store.js';
+import { Account } from './components/account.js';
 import { ErrorBoundary } from './components/error-boundary.js';
 import { Layout } from './components/layout.js';
 import { Message } from './components/message.js';
 import { MatchProvider } from './match/match-context.js';
 import type { MatchStore } from './match/match-store.js';
+import { AuthPage } from './pages/auth.js';
 import { LivePage } from './pages/live.js';
 import { MatchPage } from './pages/match-page.js';
 import { ScorecardPage } from './pages/scorecard.js';
 
-export function App({ match }: { match: MatchStore }) {
+export function App({ match, session }: { match: MatchStore; session: SessionStore }) {
   return (
-    <MatchProvider store={match}>
-      <Layout>
-        <ErrorBoundary>
-          <Switch>
-            <Route path="/">
-              <MatchPage>{(state) => <LivePage match={state} />}</MatchPage>
-            </Route>
-            <Route path="/scorecard">
-              <MatchPage>{(state) => <ScorecardPage match={state} />}</MatchPage>
-            </Route>
-            <Route>
-              <Message title="This page does not exist">
-                <p>The link may be old or mistyped.</p>
-                <Link href="/">Go to the live match</Link>
-              </Message>
-            </Route>
-          </Switch>
-        </ErrorBoundary>
-      </Layout>
-    </MatchProvider>
+    <SessionProvider store={session}>
+      <MatchProvider store={match}>
+        <Layout account={<Account />}>
+          <ErrorBoundary>
+            <Switch>
+              <Route path="/">
+                <MatchPage>{(state) => <LivePage match={state} />}</MatchPage>
+              </Route>
+              <Route path="/scorecard">
+                <MatchPage>{(state) => <ScorecardPage match={state} />}</MatchPage>
+              </Route>
+              {/* The keys give each form a clean start. */}
+              <Route path="/login">
+                <AuthPage key="login" mode="login" />
+              </Route>
+              <Route path="/signup">
+                <AuthPage key="signup" mode="signup" />
+              </Route>
+              <Route>
+                <Message title="This page does not exist">
+                  <p>The link may be old or mistyped.</p>
+                  <Link href="/">Go to the live match</Link>
+                </Message>
+              </Route>
+            </Switch>
+          </ErrorBoundary>
+        </Layout>
+      </MatchProvider>
+    </SessionProvider>
   );
 }

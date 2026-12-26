@@ -15,10 +15,11 @@ docker compose up -d --wait
 npm run dev
 ```
 
-Then open <http://localhost:3000/api/health>, which returns `{"status":"ok"}`.
+Then open <http://localhost:5173>. The API runs beside it at <http://localhost:3000/api/health>.
 
 | Command                | What it does                     |
 | ---------------------- | -------------------------------- |
+| `npm run dev`          | Runs the server and the web app  |
 | `npm test`             | Runs the tests                   |
 | `npm run lint`         | Checks code quality and layering |
 | `npm run typecheck`    | Checks types                     |

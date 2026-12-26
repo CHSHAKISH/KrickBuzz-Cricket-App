@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bowled, dot, FakeMatch, four, six } from '../test/fake-match.js';
 import { App } from './app.js';
+import { SessionStore } from './auth/session-store.js';
 import { lastMoment } from './components/announcer.js';
 import type { ConnectionStatus } from './match/live-connection.js';
 import { fromCurrentRun } from './match/match-state.js';
@@ -42,7 +43,7 @@ afterEach(() => {
 describe('match pages', () => {
   it('goes from loading to an error with a working retry, and then to the match', async () => {
     const { store, load, set } = fakeStore();
-    render(<App match={store} />);
+    render(<App match={store} session={new SessionStore()} />);
     expect(screen.getByText('Loading the match')).toBeDefined();
 
     set({ error: 'We could not reach the server.' });
@@ -59,7 +60,7 @@ describe('match pages', () => {
 
   it('shows the score, the chase and each ball', () => {
     const { store, set } = fakeStore();
-    render(<App match={store} />);
+    render(<App match={store} session={new SessionStore()} />);
     const server = new FakeMatch();
     server.bowlMany(120);
     server.bowl(six);
@@ -75,7 +76,7 @@ describe('match pages', () => {
 
   it('shows more overs on request', async () => {
     const { store, set } = fakeStore();
-    render(<App match={store} />);
+    render(<App match={store} session={new SessionStore()} />);
     const server = new FakeMatch();
     server.bowlMany(60);
     set({ match: state(server), connection: 'live' });
@@ -89,7 +90,7 @@ describe('match pages', () => {
 
   it('explains an empty match', () => {
     const { store, set } = fakeStore();
-    render(<App match={store} />);
+    render(<App match={store} session={new SessionStore()} />);
     set({ match: state(new FakeMatch()), connection: 'live' });
 
     expect(screen.getByRole('heading', { name: 'The match is about to start' })).toBeDefined();
@@ -98,7 +99,7 @@ describe('match pages', () => {
   it('keeps the score on screen while offline, without flashing for a short drop', () => {
     vi.useFakeTimers();
     const { store, set } = fakeStore();
-    render(<App match={store} />);
+    render(<App match={store} session={new SessionStore()} />);
     const server = new FakeMatch();
     server.bowl(four);
     const status = (connection: ConnectionStatus) => {
