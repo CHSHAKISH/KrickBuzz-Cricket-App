@@ -45,6 +45,7 @@ beforeAll(async () => {
     maxConnections: 500,
     maxPerAddress: 500,
     heartbeatMs: 60_000,
+    maxBufferedBytes: 1_000_000,
   });
   ({ server, port } = await listen(hub));
   for (let i = 0; i < 60; i += 1) await engine.bowl();

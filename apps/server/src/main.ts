@@ -125,6 +125,7 @@ const hub = new LiveHub(new Map([[DEMO_MATCH_ID, feed]]), logger, {
   maxConnections: 1_000,
   maxPerAddress: 200,
   heartbeatMs: 25_000,
+  maxBufferedBytes: 256 * 1_024,
 });
 bus.subscribe((message) => {
   feed.receive(message);

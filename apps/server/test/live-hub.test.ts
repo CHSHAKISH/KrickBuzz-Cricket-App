@@ -34,6 +34,7 @@ async function start(options: Partial<LiveHubOptions> = {}) {
     maxConnections: 100,
     maxPerAddress: 100,
     heartbeatMs: 60_000,
+    maxBufferedBytes: 1_000_000,
     ...options,
   });
   ({ server, port } = await listen(hub));
@@ -120,6 +121,24 @@ describe('LiveHub', () => {
       expect([flooder?.closeCode, shouter?.closeCode]).toEqual([1008, 1009]);
     });
   });
+
+  it('drops a fan who cannot keep up, without slowing the others', async () => {
+    await start({ maxBufferedBytes: 50_000 });
+    const [slow, healthy] = await connect(2);
+    slow?.socket.pause();
+
+    let seq = 0;
+    while (hub.size === 2 && seq < 100_000) {
+      for (let i = 0; i < 500; i += 1) demo.receive(makeBall((seq += 1)));
+      // The healthy fan reads between bursts; the paused one does not.
+      await vi.waitFor(() => {
+        expect(healthy?.balls.length).toBe(seq);
+      });
+    }
+
+    expect(hub.size).toBe(1);
+    expect(healthy?.socket.readyState).toBe(healthy?.socket.OPEN);
+  }, 30_000);
 
   it('tells fans to reconnect when the server stops', async () => {
     await start();

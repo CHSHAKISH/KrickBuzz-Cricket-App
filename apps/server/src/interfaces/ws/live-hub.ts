@@ -13,6 +13,8 @@ export interface LiveHubOptions {
   /** High enough for a 50-client test, or an office, behind one address. */
   maxPerAddress: number;
   heartbeatMs: number;
+  /** Unsent data one fan may pile up before we disconnect them. */
+  maxBufferedBytes: number;
 }
 
 /** Fans only listen. This leaves room for a stray "ping" but not for a flood. */
@@ -157,6 +159,13 @@ export class LiveHub {
         socket.send(JSON.stringify(welcome));
       },
       live: (ball) => {
+        // A phone on a very poor network cannot keep up, and storing balls for it would
+        // slowly use up our memory. It reconnects with its last `seq` and misses nothing.
+        if (socket.bufferedAmount > this.options.maxBufferedBytes) {
+          this.log.info({ matchId, buffered: socket.bufferedAmount }, 'dropped a slow fan');
+          socket.terminate();
+          return;
+        }
         socket.send(this.textOf(ball));
       },
       replay: (balls) =>
