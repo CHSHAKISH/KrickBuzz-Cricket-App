@@ -1,0 +1,16 @@
+.message {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  max-width: 56ch;
+  padding: 40px 16px;
+}
+
+.message h1,
+.message h2 {
+  font-size: 28px;
+}
+
+.message p {
+  color: var(--muted);
+}

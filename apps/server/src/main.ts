@@ -1,5 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
+import { fileURLToPath } from 'node:url';
 import { AuthService } from './application/auth/auth-service.js';
 import { syncAdmin } from './application/auth/sync-admin.js';
 import { BallFeed } from './application/ball-feed.js';
@@ -28,9 +29,13 @@ import { authRouter } from './interfaces/http/auth.js';
 import { healthRouter } from './interfaces/http/health.js';
 import { matchesRouter } from './interfaces/http/matches.js';
 import { simulateRouter } from './interfaces/http/simulate.js';
+import { webApp } from './interfaces/http/web-app.js';
 import { LiveHub } from './interfaces/ws/live-hub.js';
 
 const DEMO_MATCH_ID = 'demo';
+
+/** Same relative depth from both src/ and dist/. */
+const WEB_APP_DIR = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
 /** Unpredictable, so nobody can work out the next over and cheat at predictions. */
 const secureRandom = () => randomInt(2 ** 32) / 2 ** 32;
@@ -95,6 +100,8 @@ shutdown.register('retention job', () => retention.stop());
 const app = createApp({
   logger,
   trustedProxies: env.TRUSTED_PROXIES,
+  // In development, Vite serves the app and reloads it on every change.
+  ...(env.NODE_ENV === 'production' && { webApp: webApp(WEB_APP_DIR) }),
   apiRouters: [
     healthRouter(),
     authRouter(auth, {
@@ -174,12 +181,6 @@ server.once('error', (err) => {
 });
 server.listen(env.PORT, () => {
   logger.info({ port: env.PORT }, 'server listening');
-  if (env.NODE_ENV === 'development') {
-    // A plain link that terminals make clickable, instead of one buried in a JSON log line.
-    process.stdout.write(
-      `\n  Krikbuzz Live is running: http://localhost:${env.PORT}/api/matches\n\n`,
-    );
-  }
   simulator.start();
   retention.start();
 });
