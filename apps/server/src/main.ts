@@ -1,14 +1,51 @@
+import { randomInt, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
+import { MatchEngine } from './application/match-engine.js';
+import { Simulator } from './application/simulator.js';
 import { loadEnv } from './config/env.js';
+import { PostgresBallRepository } from './infrastructure/db/ball-repository.js';
+import { PostgresSimulatorLease } from './infrastructure/db/lease-repository.js';
+import { PostgresMatchRepository } from './infrastructure/db/match-repository.js';
+import { migrate } from './infrastructure/db/migrate.js';
+import { createPool } from './infrastructure/db/pool.js';
 import { createLogger } from './infrastructure/logger.js';
 import { ShutdownManager } from './infrastructure/shutdown.js';
 import { createApp } from './interfaces/http/app.js';
 import { healthRouter } from './interfaces/http/health.js';
 
+const DEMO_MATCH_ID = 'demo';
+
+/** Unpredictable, so nobody can work out the next over and cheat at predictions. */
+const secureRandom = () => randomInt(2 ** 32) / 2 ** 32;
+
 /** Composition root: the only place where concrete classes are connected. */
 const env = loadEnv(process.env);
 const logger = createLogger(env.LOG_LEVEL);
 const shutdown = new ShutdownManager(logger);
+
+const pool = createPool({ connectionString: env.DATABASE_URL, logger });
+shutdown.register('database', () => pool.end());
+
+const applied = await migrate(pool);
+logger.info({ applied }, 'database is up to date');
+
+const matches = new PostgresMatchRepository(pool);
+const balls = new PostgresBallRepository(pool);
+const engine = new MatchEngine(DEMO_MATCH_ID, {
+  matches,
+  balls,
+  random: secureRandom,
+  log: logger,
+});
+const simulator = new Simulator(engine, new PostgresSimulatorLease(pool), logger, {
+  matchId: DEMO_MATCH_ID,
+  holder: randomUUID(),
+  // The brief allows 3 seconds at most; this leaves room for a slow moment.
+  intervalMs: 2_500,
+  leaseTtlMs: 10_000,
+  retryMs: 1_000,
+});
+shutdown.register('simulator', () => simulator.stop());
 
 const server = createServer(createApp({ logger, apiRouters: [healthRouter()] }));
 
@@ -46,4 +83,5 @@ server.once('error', (err) => {
 });
 server.listen(env.PORT, () => {
   logger.info({ port: env.PORT }, 'server listening');
+  simulator.start();
 });
