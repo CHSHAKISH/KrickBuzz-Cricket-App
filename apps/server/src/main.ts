@@ -5,6 +5,7 @@ import { syncAdmin } from './application/auth/sync-admin.js';
 import { BallFeed } from './application/ball-feed.js';
 import { MatchEngine } from './application/match-engine.js';
 import { MatchQueries } from './application/match-queries.js';
+import type { MessageBus } from './application/ports.js';
 import { RateLimiter } from './application/rate-limiter.js';
 import { RetentionJob } from './application/retention-job.js';
 import { SimulateBalls } from './application/simulate-balls.js';
@@ -13,6 +14,7 @@ import { loadEnv } from './config/env.js';
 import { Argon2PasswordHasher } from './infrastructure/auth/argon2-hasher.js';
 import { JwtTokenService } from './infrastructure/auth/jwt-token-service.js';
 import { InMemoryMessageBus } from './infrastructure/bus/in-memory-bus.js';
+import { RedisMessageBus } from './infrastructure/bus/redis-bus.js';
 import { PostgresBallRepository } from './infrastructure/db/ball-repository.js';
 import { PostgresSimulatorLease } from './infrastructure/db/lease-repository.js';
 import { PostgresMatchRepository } from './infrastructure/db/match-repository.js';
@@ -32,6 +34,15 @@ const DEMO_MATCH_ID = 'demo';
 
 /** Unpredictable, so nobody can work out the next over and cheat at predictions. */
 const secureRandom = () => randomInt(2 ** 32) / 2 ** 32;
+
+/** One server needs no Redis. Several servers use it to share balls. */
+function createBus(): MessageBus {
+  if (env.REDIS_URL === undefined) return new InMemoryMessageBus();
+  const redis = new RedisMessageBus({ url: env.REDIS_URL, log: logger });
+  redis.start();
+  shutdown.register('redis', () => redis.close());
+  return redis;
+}
 
 /** Composition root: the only place where concrete classes are connected. */
 const env = loadEnv(process.env);
@@ -55,7 +66,7 @@ if (env.ADMIN_EMAIL !== undefined && env.ADMIN_PASSWORD !== undefined) {
     password: env.ADMIN_PASSWORD,
   });
 }
-const bus = new InMemoryMessageBus();
+const bus = createBus();
 const engine = new MatchEngine(DEMO_MATCH_ID, {
   publisher: bus,
   matches,

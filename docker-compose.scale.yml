@@ -1,0 +1,37 @@
+# Two servers behind a load balancer, sharing balls through Redis:
+#   docker compose -f docker-compose.yml -f docker-compose.scale.yml up -d --build --wait
+# Then open http://localhost:8080/api/matches
+
+x-api: &api
+  build: .
+  image: krikbuzz-live
+  environment:
+    NODE_ENV: development
+    TRUSTED_PROXIES: '1'
+    DATABASE_URL: postgres://krikbuzz:krikbuzz_local@postgres:5432/krikbuzz
+    REDIS_URL: redis://redis:6379
+    JWT_SECRET: dev-only-secret-that-is-not-used-on-any-real-server
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+  healthcheck:
+    test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/api/health']
+    interval: 2s
+    timeout: 3s
+    retries: 20
+
+services:
+  api-1:
+    <<: *api
+  api-2:
+    <<: *api
+
+  load-balancer:
+    image: nginx:1.29-alpine
+    volumes:
+      - ./infra/nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - '127.0.0.1:8080:8080'
+    depends_on:
+      api-1: { condition: service_healthy }
+      api-2: { condition: service_healthy }
