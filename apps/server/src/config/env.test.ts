@@ -4,24 +4,27 @@ import { describe, expect, it } from 'vitest';
 import { loadEnv } from './env.js';
 
 const DATABASE_URL = 'postgres://user:hunter2@localhost:5432/app';
+const JWT_SECRET = 'x'.repeat(32);
+const required = { DATABASE_URL, JWT_SECRET };
 
 describe('loadEnv', () => {
   it('applies defaults when only required settings are given', () => {
-    expect(loadEnv({ DATABASE_URL })).toEqual({
+    expect(loadEnv(required)).toEqual({
       NODE_ENV: 'development',
       PORT: 3000,
       LOG_LEVEL: 'info',
       DATABASE_URL,
       REDIS_URL: undefined,
+      JWT_SECRET,
     });
   });
 
   it('converts PORT to a number', () => {
-    expect(loadEnv({ DATABASE_URL, PORT: '8080' }).PORT).toBe(8080);
+    expect(loadEnv({ ...required, PORT: '8080' }).PORT).toBe(8080);
   });
 
   it('treats a blank REDIS_URL as not set', () => {
-    expect(loadEnv({ DATABASE_URL, REDIS_URL: '' }).REDIS_URL).toBeUndefined();
+    expect(loadEnv({ ...required, REDIS_URL: '' }).REDIS_URL).toBeUndefined();
   });
 
   it('names every invalid setting at once', () => {
@@ -35,6 +38,16 @@ describe('loadEnv', () => {
 
     expect(load).toThrow(/DATABASE_URL/);
     expect(load).not.toThrow(/hunter2/);
+  });
+
+  it('rejects a short secret, and the example secret in production', () => {
+    const example = `dev-only-${'x'.repeat(32)}`;
+
+    expect(() => loadEnv({ DATABASE_URL, JWT_SECRET: 'short' })).toThrow(/JWT_SECRET/);
+    expect(() => loadEnv({ DATABASE_URL, JWT_SECRET: example })).not.toThrow();
+    expect(() => loadEnv({ DATABASE_URL, JWT_SECRET: example, NODE_ENV: 'production' })).toThrow(
+      /JWT_SECRET/,
+    );
   });
 
   it('accepts .env.example as it is', () => {

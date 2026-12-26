@@ -1,18 +1,23 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
+import { AuthService } from './application/auth/auth-service.js';
 import { MatchEngine } from './application/match-engine.js';
 import { MatchQueries } from './application/match-queries.js';
 import { RetentionJob } from './application/retention-job.js';
 import { Simulator } from './application/simulator.js';
 import { loadEnv } from './config/env.js';
+import { Argon2PasswordHasher } from './infrastructure/auth/argon2-hasher.js';
+import { JwtTokenService } from './infrastructure/auth/jwt-token-service.js';
 import { PostgresBallRepository } from './infrastructure/db/ball-repository.js';
 import { PostgresSimulatorLease } from './infrastructure/db/lease-repository.js';
 import { PostgresMatchRepository } from './infrastructure/db/match-repository.js';
 import { migrate } from './infrastructure/db/migrate.js';
 import { createPool } from './infrastructure/db/pool.js';
+import { PostgresUserRepository } from './infrastructure/db/user-repository.js';
 import { createLogger } from './infrastructure/logger.js';
 import { ShutdownManager } from './infrastructure/shutdown.js';
 import { createApp } from './interfaces/http/app.js';
+import { authRouter } from './interfaces/http/auth.js';
 import { healthRouter } from './interfaces/http/health.js';
 import { matchesRouter } from './interfaces/http/matches.js';
 
@@ -34,6 +39,11 @@ logger.info({ applied }, 'database is up to date');
 
 const matches = new PostgresMatchRepository(pool);
 const balls = new PostgresBallRepository(pool);
+const auth = new AuthService(
+  new PostgresUserRepository(pool),
+  new Argon2PasswordHasher(),
+  new JwtTokenService(env.JWT_SECRET),
+);
 const engine = new MatchEngine(DEMO_MATCH_ID, {
   matches,
   balls,
@@ -57,7 +67,7 @@ shutdown.register('retention job', () => retention.stop());
 const server = createServer(
   createApp({
     logger,
-    apiRouters: [healthRouter(), matchesRouter(new MatchQueries(matches, balls))],
+    apiRouters: [healthRouter(), authRouter(auth), matchesRouter(new MatchQueries(matches, balls))],
   }),
 );
 

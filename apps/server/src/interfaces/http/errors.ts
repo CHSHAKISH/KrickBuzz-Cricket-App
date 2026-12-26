@@ -57,5 +57,6 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, next
   }
   const { status, code, message } = describeError(error);
   if (status >= 500) req.log.error({ err: error }, 'request failed');
+  if (status === 401) res.set('WWW-Authenticate', 'Bearer');
   res.status(status).json({ error: { code, message, requestId: req.id } });
 };
