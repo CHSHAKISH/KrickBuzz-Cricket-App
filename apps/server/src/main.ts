@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { MatchEngine } from './application/match-engine.js';
 import { MatchQueries } from './application/match-queries.js';
+import { RetentionJob } from './application/retention-job.js';
 import { Simulator } from './application/simulator.js';
 import { loadEnv } from './config/env.js';
 import { PostgresBallRepository } from './infrastructure/db/ball-repository.js';
@@ -49,6 +50,9 @@ const simulator = new Simulator(engine, new PostgresSimulatorLease(pool), logger
 });
 shutdown.register('simulator', () => simulator.stop());
 
+const retention = new RetentionJob(balls, logger, { keepRuns: 12, everyMs: 10 * 60_000 });
+shutdown.register('retention job', () => retention.stop());
+
 const server = createServer(
   createApp({
     logger,
@@ -91,4 +95,5 @@ server.once('error', (err) => {
 server.listen(env.PORT, () => {
   logger.info({ port: env.PORT }, 'server listening');
   simulator.start();
+  retention.start();
 });
