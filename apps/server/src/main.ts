@@ -81,11 +81,11 @@ const engine = new MatchEngine(DEMO_MATCH_ID, {
 const simulator = new Simulator(engine, new PostgresSimulatorLease(pool), logger, {
   matchId: DEMO_MATCH_ID,
   holder: randomUUID(),
-  // The brief allows 3 seconds at most; this leaves room for a slow moment.
-  intervalMs: 2_500,
+  // The brief allows 3 seconds at most. If a server stops just before its next ball,
+  // the other one adds up to `retryMs` and a few database trips on top of this.
+  intervalMs: 2_300,
   leaseTtlMs: 10_000,
-  // Short enough that a handover during a deploy still fits inside 3 seconds.
-  retryMs: 400,
+  retryMs: 250,
 });
 shutdown.register('simulator', () => simulator.stop());
 
