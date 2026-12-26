@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { MatchEngine } from './application/match-engine.js';
+import { MatchQueries } from './application/match-queries.js';
 import { Simulator } from './application/simulator.js';
 import { loadEnv } from './config/env.js';
 import { PostgresBallRepository } from './infrastructure/db/ball-repository.js';
@@ -12,6 +13,7 @@ import { createLogger } from './infrastructure/logger.js';
 import { ShutdownManager } from './infrastructure/shutdown.js';
 import { createApp } from './interfaces/http/app.js';
 import { healthRouter } from './interfaces/http/health.js';
+import { matchesRouter } from './interfaces/http/matches.js';
 
 const DEMO_MATCH_ID = 'demo';
 
@@ -47,7 +49,12 @@ const simulator = new Simulator(engine, new PostgresSimulatorLease(pool), logger
 });
 shutdown.register('simulator', () => simulator.stop());
 
-const server = createServer(createApp({ logger, apiRouters: [healthRouter()] }));
+const server = createServer(
+  createApp({
+    logger,
+    apiRouters: [healthRouter(), matchesRouter(new MatchQueries(matches, balls))],
+  }),
+);
 
 shutdown.register(
   'http server',

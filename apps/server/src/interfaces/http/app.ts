@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import compression from 'compression';
 import express, { type Express, type Router } from 'express';
 import { pinoHttp } from 'pino-http';
 import type { Logger } from '../../infrastructure/logger.js';
@@ -27,6 +28,7 @@ export function createApp({ logger, apiRouters }: AppDependencies): Express {
       autoLogging: { ignore: (req) => req.url === '/api/health' },
     }),
   );
+  app.use(compression());
   app.use(express.json({ limit: MAX_BODY_SIZE }));
   for (const router of apiRouters) app.use('/api', router);
   app.use(notFoundHandler);
