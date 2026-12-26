@@ -1,3 +1,5 @@
+import type { DismissalKind, ExtraKind, InningsNumber } from '@krikbuzz/shared';
+import type { Wicket } from '@krikbuzz/shared/cricket';
 import type {
   BallPruner,
   BallReader,
@@ -5,8 +7,6 @@ import type {
   BallWriter,
   NewBall,
 } from '../../application/ports.js';
-import type { DismissalKind, ExtraKind, Wicket } from '../../domain/delivery.js';
-import type { InningsNumber } from '../../domain/innings.js';
 import type { Pool } from './pool.js';
 
 interface BallRow {

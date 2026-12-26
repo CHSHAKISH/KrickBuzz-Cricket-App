@@ -1,18 +1,11 @@
-import {
-  isLegal,
-  runsAgainstBowler,
-  runsRun,
-  totalRuns,
-  type Delivery,
-  type DismissalKind,
-} from './delivery.js';
+import { isLegal, runsAgainstBowler, runsRun, totalRuns, type Delivery } from './delivery.js';
+import type { DismissalKind, InningsNumber } from '../ball.js';
 
 export const BALLS_PER_OVER = 6;
 export const MAX_OVERS = 20;
 export const MAX_OVERS_PER_BOWLER = 4;
 export const MAX_WICKETS = 10;
 
-export type InningsNumber = 1 | 2;
 export type InningsEnd = 'target_reached' | 'all_out' | 'overs_complete';
 
 export interface Dismissal {

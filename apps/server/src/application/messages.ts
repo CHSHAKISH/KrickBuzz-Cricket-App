@@ -1,25 +1,7 @@
-import type { Ball, InningsSummary, MatchSummary, Score, Team } from '@krikbuzz/shared';
-import { isLegal, totalRuns } from '../domain/delivery.js';
-import { formatOvers, runRate } from '../domain/innings.js';
-import { matchResult } from '../domain/result.js';
+import type { Ball, InningsSummary, MatchSummary, Team } from '@krikbuzz/shared';
+import { isLegal, matchResult, totalRuns, toScore } from '@krikbuzz/shared/cricket';
 import { squadById } from '../domain/teams.js';
 import type { BallRecord, InningsRecord, MatchRecord } from './ports.js';
-
-export function toScore(
-  runs: number,
-  wickets: number,
-  legalBalls: number,
-  target: number | null,
-): Score {
-  return {
-    runs,
-    wickets,
-    legalBalls,
-    overs: formatOvers(legalBalls),
-    runRate: runRate(runs, legalBalls),
-    target,
-  };
-}
 
 /** The one place that turns a saved ball into the public message, for both live and replay. */
 export function toBallMessage(record: BallRecord): Ball {

@@ -5,6 +5,9 @@ const count = z.number().int().nonnegative();
 
 export const teamSchema = z.object({ id: z.string(), name: z.string(), shortName: z.string() });
 
+/** A team with its eleven players in batting order. */
+export const lineupSchema = teamSchema.extend({ players: z.array(z.string()).length(11) });
+
 export const inningsSummarySchema = z.object({
   innings: inningsNumberSchema,
   battingTeam: teamSchema,
@@ -84,10 +87,23 @@ export const ballsResponseSchema = z.object({
   gap: z.boolean(),
 });
 
+/** Everything needed to rebuild the current run: who plays, and every ball so far. */
+export const currentRunSchema = z.object({
+  matchId: z.string(),
+  title: z.string(),
+  run: z.number().int().positive(),
+  lastSeq: count,
+  /** The team that bats first comes first. */
+  teams: z.tuple([lineupSchema, lineupSchema]),
+  balls: z.array(ballSchema),
+});
+
 export const matchIdSchema = z.string().regex(/^[a-z0-9-]{1,64}$/, 'Invalid match id');
 export const sinceSchema = z.coerce.number().int().min(0).max(2_147_483_647).default(0);
 
 export type Team = z.infer<typeof teamSchema>;
+export type Lineup = z.infer<typeof lineupSchema>;
+export type CurrentRun = z.infer<typeof currentRunSchema>;
 export type InningsSummary = z.infer<typeof inningsSummarySchema>;
 export type MatchSummary = z.infer<typeof matchSummarySchema>;
 export type InningsScorecard = z.infer<typeof inningsScorecardSchema>;

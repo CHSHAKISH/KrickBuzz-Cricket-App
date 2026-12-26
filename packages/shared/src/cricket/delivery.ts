@@ -1,5 +1,4 @@
-export type ExtraKind = 'wide' | 'no_ball' | 'bye' | 'leg_bye';
-export type DismissalKind = 'bowled' | 'caught' | 'lbw' | 'run_out' | 'stumped';
+import type { DismissalKind, ExtraKind } from '../ball.js';
 
 export interface Extra {
   readonly kind: ExtraKind;

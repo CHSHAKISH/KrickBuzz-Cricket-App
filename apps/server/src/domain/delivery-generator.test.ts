@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chooseBowler, generateDelivery, type Random } from './delivery-generator.js';
-import { applyDelivery, startInnings, type InningsState } from './innings.js';
+import { applyDelivery, startInnings, type InningsState } from '@krikbuzz/shared/cricket';
 import { fixtureFor } from './teams.js';
 
 /** Repeatable random numbers (mulberry32), so a failure can be reproduced. */

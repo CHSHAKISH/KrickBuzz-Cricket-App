@@ -1,51 +1,10 @@
-import type { BallsResponse, InningsScorecard, MatchSummary, Scorecard } from '@krikbuzz/shared';
-import { formatOvers, runRate, strikeRate, type InningsState } from '../domain/innings.js';
-import { matchResult } from '../domain/result.js';
+import type { BallsResponse, CurrentRun, MatchSummary, Scorecard } from '@krikbuzz/shared';
+import { matchResult, toInningsScorecard } from '@krikbuzz/shared/cricket';
 import { squadById } from '../domain/teams.js';
 import { AppError } from './errors.js';
-import { toBallMessage, toMatchSummary, toScore, toTeam } from './messages.js';
+import { toBallMessage, toMatchSummary, toTeam } from './messages.js';
 import type { BallReader, MatchReader, MatchRecord } from './ports.js';
-import { replayRun } from './replay.js';
-
-function toInningsScorecard(state: InningsState): InningsScorecard {
-  const { extras } = state;
-  const playing = state.end === null;
-  return {
-    innings: state.number,
-    battingTeam: toTeam(state.battingTeam),
-    bowlingTeam: toTeam(state.bowlingTeam),
-    score: toScore(state.runs, state.wickets, state.legalBalls, state.target),
-    complete: !playing,
-    batters: state.batters.map((batter) => ({
-      ...batter,
-      strikeRate: strikeRate(batter.runs, batter.balls),
-    })),
-    bowlers: state.bowlers.map(({ name, legalBalls, maidens, runs, wickets }) => ({
-      name,
-      overs: formatOvers(legalBalls),
-      maidens,
-      runs,
-      wickets,
-      economy: runRate(runs, legalBalls),
-    })),
-    extras: {
-      wides: extras.wide,
-      noBalls: extras.no_ball,
-      byes: extras.bye,
-      legByes: extras.leg_bye,
-      total: extras.wide + extras.no_ball + extras.bye + extras.leg_bye,
-    },
-    fallOfWickets: state.fallOfWickets.map(({ wicket, runs, legalBalls, player }) => ({
-      wicket,
-      runs,
-      overs: formatOvers(legalBalls),
-      player,
-    })),
-    striker: playing ? state.striker : null,
-    nonStriker: playing ? state.nonStriker : null,
-    bowler: playing ? state.bowler : null,
-  };
-}
+import { lineupsFor, replayRun } from './replay.js';
 
 /** Everything a fan can read about a match. */
 export class MatchQueries {
@@ -81,8 +40,23 @@ export class MatchQueries {
       matchId,
       run,
       lastSeq: records.at(-1)?.seq ?? 0,
-      innings: innings.map(toInningsScorecard),
+      innings: innings.map((state) => toInningsScorecard(state, toTeam)),
       result: matchResult(innings[0], innings[1], (id) => squadById(id).name),
+    };
+  }
+
+  /** All a fan's app needs to show the current run and keep it up to date by itself. */
+  async currentRun(matchId: string): Promise<CurrentRun> {
+    const { title, currentRun: run, lastSeq } = await this.require(matchId);
+    const balls = (await this.balls.listRun(matchId, run)).map(toBallMessage);
+    return {
+      matchId,
+      title,
+      run,
+      // A ball may have been bowled since the match was read, so trust the list.
+      lastSeq: balls.at(-1)?.seq ?? lastSeq,
+      teams: lineupsFor(run),
+      balls,
     };
   }
 

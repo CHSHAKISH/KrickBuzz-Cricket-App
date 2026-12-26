@@ -1,5 +1,11 @@
-import type { Delivery, DismissalKind } from './delivery.js';
-import { BALLS_PER_OVER, MAX_OVERS, MAX_OVERS_PER_BOWLER, type InningsState } from './innings.js';
+import type { DismissalKind } from '@krikbuzz/shared';
+import {
+  BALLS_PER_OVER,
+  MAX_OVERS,
+  MAX_OVERS_PER_BOWLER,
+  type Delivery,
+  type InningsState,
+} from '@krikbuzz/shared/cricket';
 import { bowlersOf, keeperOf, type Squad } from './teams.js';
 
 /** Returns a number from 0 (included) to 1 (excluded). */

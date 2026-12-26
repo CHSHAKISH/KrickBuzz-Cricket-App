@@ -8,8 +8,14 @@
       "@krikbuzz/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./cricket": {
+      "@krikbuzz/source": "./src/cricket/index.ts",
+      "types": "./dist/cricket/index.d.ts",
+      "default": "./dist/cricket/index.js"
     }
   },
+  "sideEffects": false,
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit"

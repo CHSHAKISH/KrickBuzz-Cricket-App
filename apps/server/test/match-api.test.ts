@@ -1,9 +1,11 @@
 import {
   ballsResponseSchema,
+  currentRunSchema,
   matchesResponseSchema,
   matchSummarySchema,
   scorecardSchema,
 } from '@krikbuzz/shared';
+import { matchResult, replayBalls, toInningsScorecard } from '@krikbuzz/shared/cricket';
 import type { Express } from 'express';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -104,7 +106,28 @@ describe('match endpoints', () => {
     }
   });
 
+  it('gives an app all it needs to build the very same scorecard itself', async () => {
+    const response = await request(app).get('/api/matches/demo/current').expect(200);
+    const current = currentRunSchema.parse(response.body);
+    const saved = await request(app).get('/api/matches/demo/scorecard').expect(200);
+
+    const innings = replayBalls(current.teams, current.balls);
+    const teamOf = (id: string) => {
+      const team = current.teams.find((candidate) => candidate.id === id);
+      if (!team) throw new Error(`Unknown team ${id}`);
+      return { id, name: team.name, shortName: team.shortName };
+    };
+    expect({
+      matchId: current.matchId,
+      run: current.run,
+      lastSeq: current.lastSeq,
+      innings: innings.map((state) => toInningsScorecard(state, teamOf)),
+      result: matchResult(innings[0], innings[1], (id) => teamOf(id).name),
+    }).toEqual(saved.body);
+  });
+
   it.each([
+    ['/api/matches/nope/current', 404, 'MATCH_NOT_FOUND'],
     ['/api/matches/nope', 404, 'MATCH_NOT_FOUND'],
     ['/api/matches/nope/balls', 404, 'MATCH_NOT_FOUND'],
     ['/api/matches/nope/scorecard', 404, 'MATCH_NOT_FOUND'],

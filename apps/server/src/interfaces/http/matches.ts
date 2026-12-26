@@ -22,6 +22,9 @@ export function matchesRouter(queries: MatchQueries): Router {
     const since = validate(sinceSchema, req.query.since, 'since');
     res.json(await queries.ballsSince(matchId, since));
   });
+  router.get('/matches/:id/current', async (req, res) => {
+    res.json(await queries.currentRun(validate(matchIdSchema, req.params.id, 'id')));
+  });
   router.get('/matches/:id/scorecard', async (req, res) => {
     res.json(await queries.scorecard(validate(matchIdSchema, req.params.id, 'id')));
   });

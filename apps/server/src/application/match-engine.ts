@@ -1,6 +1,6 @@
 import type { Ball } from '@krikbuzz/shared';
+import { applyDelivery, openInnings, type InningsState } from '@krikbuzz/shared/cricket';
 import { chooseBowler, generateDelivery, type Random } from '../domain/delivery-generator.js';
-import { applyDelivery, type InningsState } from '../domain/innings.js';
 import { squadById } from '../domain/teams.js';
 import { AppError } from './errors.js';
 import { toBallMessage } from './messages.js';
@@ -13,7 +13,7 @@ import type {
   MessagePublisher,
   NewBall,
 } from './ports.js';
-import { openInnings, replayRun } from './replay.js';
+import { lineupsFor, replayRun } from './replay.js';
 
 const MAX_ATTEMPTS = 3;
 
@@ -79,7 +79,7 @@ export class MatchEngine {
     }
     let current = innings.at(-1);
     if (!current || current.end) {
-      current = openInnings(run, current);
+      current = openInnings(lineupsFor(run), current);
       innings = [...innings, current];
     }
 

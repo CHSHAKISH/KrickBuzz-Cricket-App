@@ -1,6 +1,5 @@
-import type { Ball } from '@krikbuzz/shared';
-import type { Extra, Wicket } from '../domain/delivery.js';
-import type { InningsEnd, InningsNumber } from '../domain/innings.js';
+import type { Ball, InningsNumber } from '@krikbuzz/shared';
+import type { Extra, InningsEnd, Wicket } from '@krikbuzz/shared/cricket';
 
 /** A saved ball. `score*` is the innings total straight after it. */
 export interface BallRecord {
