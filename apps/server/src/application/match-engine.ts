@@ -4,7 +4,15 @@ import { applyDelivery, type InningsState } from '../domain/innings.js';
 import { squadById } from '../domain/teams.js';
 import { AppError } from './errors.js';
 import { toBallMessage } from './messages.js';
-import type { BallReader, BallRecord, BallWriter, Log, MatchReader, NewBall } from './ports.js';
+import type {
+  BallReader,
+  BallRecord,
+  BallWriter,
+  Log,
+  MatchReader,
+  MessagePublisher,
+  NewBall,
+} from './ports.js';
 import { openInnings, replayRun } from './replay.js';
 
 const MAX_ATTEMPTS = 3;
@@ -18,6 +26,7 @@ interface Position {
 export interface MatchEngineDependencies {
   matches: MatchReader;
   balls: BallReader & BallWriter;
+  publisher: MessagePublisher;
   random: Random;
   log: Log;
 }
@@ -51,7 +60,10 @@ export class MatchEngine {
       if (saved) {
         this.position = { ...next, lastSeq: saved.seq };
         const record: BallRecord = { ...ball, ...saved };
-        return toBallMessage(record);
+        const message = toBallMessage(record);
+        // Only after saving, so a ball that fans have seen can always be replayed.
+        this.deps.publisher.publish(message);
+        return message;
       }
       // Someone else added a ball, so our picture is old. Reload and try again.
       this.position = undefined;

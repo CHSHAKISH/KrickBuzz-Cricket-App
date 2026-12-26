@@ -9,6 +9,7 @@ import { MatchEngine } from '../src/application/match-engine.js';
 import { SimulateBalls } from '../src/application/simulate-balls.js';
 import { Argon2PasswordHasher } from '../src/infrastructure/auth/argon2-hasher.js';
 import { JwtTokenService } from '../src/infrastructure/auth/jwt-token-service.js';
+import { InMemoryMessageBus } from '../src/infrastructure/bus/in-memory-bus.js';
 import { PostgresBallRepository } from '../src/infrastructure/db/ball-repository.js';
 import { PostgresMatchRepository } from '../src/infrastructure/db/match-repository.js';
 import { migrate } from '../src/infrastructure/db/migrate.js';
@@ -44,6 +45,7 @@ beforeAll(async () => {
     matches: new PostgresMatchRepository(db.pool),
     balls: new PostgresBallRepository(db.pool),
     random: Math.random,
+    publisher: new InMemoryMessageBus(),
     log: logger,
   });
   const simulate = new SimulateBalls(new Map([['demo', engine]]));

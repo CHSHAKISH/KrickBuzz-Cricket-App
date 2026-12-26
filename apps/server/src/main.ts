@@ -11,6 +11,7 @@ import { Simulator } from './application/simulator.js';
 import { loadEnv } from './config/env.js';
 import { Argon2PasswordHasher } from './infrastructure/auth/argon2-hasher.js';
 import { JwtTokenService } from './infrastructure/auth/jwt-token-service.js';
+import { InMemoryMessageBus } from './infrastructure/bus/in-memory-bus.js';
 import { PostgresBallRepository } from './infrastructure/db/ball-repository.js';
 import { PostgresSimulatorLease } from './infrastructure/db/lease-repository.js';
 import { PostgresMatchRepository } from './infrastructure/db/match-repository.js';
@@ -24,6 +25,7 @@ import { authRouter } from './interfaces/http/auth.js';
 import { healthRouter } from './interfaces/http/health.js';
 import { matchesRouter } from './interfaces/http/matches.js';
 import { simulateRouter } from './interfaces/http/simulate.js';
+import { LiveHub } from './interfaces/ws/live-hub.js';
 
 const DEMO_MATCH_ID = 'demo';
 
@@ -52,7 +54,9 @@ if (env.ADMIN_EMAIL !== undefined && env.ADMIN_PASSWORD !== undefined) {
     password: env.ADMIN_PASSWORD,
   });
 }
+const bus = new InMemoryMessageBus();
 const engine = new MatchEngine(DEMO_MATCH_ID, {
+  publisher: bus,
   matches,
   balls,
   random: secureRandom,
@@ -107,6 +111,18 @@ shutdown.register(
       server.closeIdleConnections();
     }),
 );
+
+const hub = new LiveHub([DEMO_MATCH_ID], logger, {
+  trustedProxies: env.TRUSTED_PROXIES,
+  maxConnections: 1_000,
+  maxPerAddress: 200,
+  heartbeatMs: 25_000,
+});
+bus.subscribe((message) => {
+  hub.broadcast(message);
+});
+server.on('upgrade', hub.upgrade);
+shutdown.register('live hub', () => hub.close());
 
 function stop(reason: string, exitCode: number): void {
   logger.info({ reason }, 'shutting down');

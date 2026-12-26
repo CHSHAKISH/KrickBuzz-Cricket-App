@@ -1,3 +1,4 @@
+import type { Ball } from '@krikbuzz/shared';
 import type { Extra, Wicket } from '../domain/delivery.js';
 import type { InningsEnd, InningsNumber } from '../domain/innings.js';
 
@@ -83,4 +84,17 @@ export interface Log {
   info(details: object, message: string): void;
   warn(details: object, message: string): void;
   error(details: object, message: string): void;
+}
+
+/** Something every fan watching a match should receive. */
+export type MatchMessage = Ball;
+
+export interface MessagePublisher {
+  /** Never throws and never waits: a delivery problem must not hold up the match. */
+  publish(message: MatchMessage): void;
+}
+
+export interface MessageBus extends MessagePublisher {
+  /** Returns a function that ends the subscription. */
+  subscribe(handler: (message: MatchMessage) => void): () => void;
 }

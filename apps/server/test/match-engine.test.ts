@@ -1,6 +1,7 @@
 import { ballSchema, type Ball } from '@krikbuzz/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { MatchEngine } from '../src/application/match-engine.js';
+import { InMemoryMessageBus } from '../src/infrastructure/bus/in-memory-bus.js';
 import { PostgresBallRepository } from '../src/infrastructure/db/ball-repository.js';
 import { PostgresMatchRepository } from '../src/infrastructure/db/match-repository.js';
 import { migrate } from '../src/infrastructure/db/migrate.js';
@@ -19,6 +20,7 @@ const newEngine = () =>
     matches: new PostgresMatchRepository(db.pool),
     balls: new PostgresBallRepository(db.pool),
     random: Math.random,
+    publisher: new InMemoryMessageBus(),
     log: createLogger('silent'),
   });
 
@@ -65,6 +67,7 @@ describe('MatchEngine', () => {
       matches: new PostgresMatchRepository(db.pool),
       balls: new PostgresBallRepository(db.pool),
       random: Math.random,
+      publisher: new InMemoryMessageBus(),
       log: createLogger('silent'),
     });
 

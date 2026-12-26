@@ -3,7 +3,7 @@ import { Router } from 'express';
 import type { AuthService } from '../../application/auth/auth-service.js';
 import type { RateLimiter } from '../../application/rate-limiter.js';
 import { currentUser, requireUser } from './authenticate.js';
-import { clientAddress } from './client-address.js';
+import { groupAddress } from '../client-address.js';
 import { validate } from './validate.js';
 
 export interface AuthLimits {
@@ -23,12 +23,12 @@ export function authRouter(auth: AuthService, limits: AuthLimits): Router {
   router.post('/auth/signup', async (req, res) => {
     // The schema keeps only email, password and name, so a `role` in the body is ignored.
     const input = validate(signupSchema, req.body);
-    limits.perAddress.take(clientAddress(req));
+    limits.perAddress.take(groupAddress(req.ip));
     res.status(201).json(await auth.signup(input));
   });
   router.post('/auth/login', async (req, res) => {
     const input = validate(loginSchema, req.body);
-    const address = clientAddress(req);
+    const address = groupAddress(req.ip);
     const account = `${address} ${input.email}`;
     limits.perAddress.take(address);
     // Counted before checking, so many simultaneous guesses cannot slip through together.
