@@ -16,6 +16,8 @@ const envSchema = z.object({
   /** Proxies in front of the server; see createApp. */
   TRUSTED_PROXIES: z.coerce.number().int().min(0).max(5).default(0),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+  /** Encrypts and checks the database connection. Always on in production unless turned off. */
+  DATABASE_SSL: z.preprocess(blankAsUndefined, z.enum(['verify', 'off']).optional()),
   REDIS_URL: z.preprocess(blankAsUndefined, z.url({ protocol: /^rediss?$/ }).optional()),
   /** Signs login tokens. Changing it logs everyone out. */
   JWT_SECRET: z.string().min(32),
@@ -24,7 +26,7 @@ const envSchema = z.object({
   ADMIN_PASSWORD: z.preprocess(blankAsUndefined, z.string().min(12).max(128).optional()),
 });
 
-const deployableSchema = envSchema.superRefine((env, context) => {
+const checkedSchema = envSchema.superRefine((env, context) => {
   if ((env.ADMIN_EMAIL === undefined) !== (env.ADMIN_PASSWORD === undefined)) {
     context.addIssue({
       code: 'custom',
@@ -44,7 +46,12 @@ const deployableSchema = envSchema.superRefine((env, context) => {
   }
 });
 
-export type Env = Readonly<z.infer<typeof envSchema>>;
+const deployableSchema = checkedSchema.transform((env) => ({
+  ...env,
+  DATABASE_SSL: env.DATABASE_SSL ?? (env.NODE_ENV === 'production' ? 'verify' : 'off'),
+}));
+
+export type Env = Readonly<z.infer<typeof deployableSchema>>;
 
 /**
  * Validates settings once at start-up so a bad deployment fails immediately.

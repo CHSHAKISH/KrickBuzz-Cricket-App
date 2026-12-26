@@ -15,6 +15,7 @@ describe('loadEnv', () => {
       LOG_LEVEL: 'info',
       TRUSTED_PROXIES: 0,
       DATABASE_URL,
+      DATABASE_SSL: 'off',
       REDIS_URL: undefined,
       JWT_SECRET,
       ADMIN_EMAIL: undefined,
@@ -28,6 +29,14 @@ describe('loadEnv', () => {
 
   it('treats a blank REDIS_URL as not set', () => {
     expect(loadEnv({ ...required, REDIS_URL: '' }).REDIS_URL).toBeUndefined();
+  });
+
+  it('protects the database connection in production unless told otherwise', () => {
+    const production = { ...required, NODE_ENV: 'production' };
+
+    expect(loadEnv(production).DATABASE_SSL).toBe('verify');
+    expect(loadEnv({ ...production, DATABASE_SSL: '' }).DATABASE_SSL).toBe('verify');
+    expect(loadEnv({ ...production, DATABASE_SSL: 'off' }).DATABASE_SSL).toBe('off');
   });
 
   it('names every invalid setting at once', () => {

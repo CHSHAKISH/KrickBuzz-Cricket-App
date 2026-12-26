@@ -17,6 +17,7 @@ COPY --from=build /app/packages/shared/package.json packages/shared/
 COPY --from=build /app/packages/shared/dist packages/shared/dist
 COPY --from=build /app/apps/server/package.json apps/server/
 COPY --from=build /app/apps/server/migrations apps/server/migrations
+COPY --from=build /app/apps/server/certs apps/server/certs
 COPY --from=build /app/apps/server/dist apps/server/dist
 # Not root, so a break-in gains as little as possible.
 USER node

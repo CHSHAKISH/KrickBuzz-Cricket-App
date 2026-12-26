@@ -49,7 +49,11 @@ const env = loadEnv(process.env);
 const logger = createLogger(env.LOG_LEVEL);
 const shutdown = new ShutdownManager(logger);
 
-const pool = createPool({ connectionString: env.DATABASE_URL, logger });
+const pool = createPool({
+  connectionString: env.DATABASE_URL,
+  ssl: env.DATABASE_SSL,
+  logger,
+});
 shutdown.register('database', () => pool.end());
 
 const applied = await migrate(pool);

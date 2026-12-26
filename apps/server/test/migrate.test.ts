@@ -17,6 +17,16 @@ describe('migrate', () => {
     expect(await migrate(db.pool)).toEqual([]);
   });
 
+  it('hides every table from the web API that Supabase can switch on', async () => {
+    const { rows } = await db.pool.query(
+      `SELECT relname FROM pg_class
+       WHERE relnamespace = current_schema()::regnamespace AND relkind = 'r'
+         AND NOT relrowsecurity`,
+    );
+
+    expect(rows).toEqual([]);
+  });
+
   it('creates the demo match', async () => {
     const { rows } = await db.pool.query('SELECT id, last_seq, current_run FROM matches');
 
