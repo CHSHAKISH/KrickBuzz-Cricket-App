@@ -26,13 +26,24 @@ export interface MatchEngineDependencies {
 export class MatchEngine {
   /** Kept in memory to avoid reloading every ball; saved balls remain the truth. */
   private position: Position | undefined;
+  private last: Promise<unknown> = Promise.resolve();
 
   constructor(
     private readonly matchId: string,
     private readonly deps: MatchEngineDependencies,
   ) {}
 
-  async bowl(): Promise<Ball> {
+  /**
+   * Callers in this process take turns. Other processes are handled by the
+   * expected sequence number when the ball is saved.
+   */
+  bowl(): Promise<Ball> {
+    const result = this.last.then(() => this.bowlNext());
+    this.last = result.catch(() => undefined);
+    return result;
+  }
+
+  private async bowlNext(): Promise<Ball> {
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
       const position = this.position ?? (await this.load());
       const { ball, next } = this.playBall(position);

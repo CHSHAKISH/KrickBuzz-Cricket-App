@@ -5,6 +5,7 @@ import { syncAdmin } from './application/auth/sync-admin.js';
 import { MatchEngine } from './application/match-engine.js';
 import { MatchQueries } from './application/match-queries.js';
 import { RetentionJob } from './application/retention-job.js';
+import { SimulateBalls } from './application/simulate-balls.js';
 import { Simulator } from './application/simulator.js';
 import { loadEnv } from './config/env.js';
 import { Argon2PasswordHasher } from './infrastructure/auth/argon2-hasher.js';
@@ -21,6 +22,7 @@ import { createApp } from './interfaces/http/app.js';
 import { authRouter } from './interfaces/http/auth.js';
 import { healthRouter } from './interfaces/http/health.js';
 import { matchesRouter } from './interfaces/http/matches.js';
+import { simulateRouter } from './interfaces/http/simulate.js';
 
 const DEMO_MATCH_ID = 'demo';
 
@@ -72,7 +74,12 @@ shutdown.register('retention job', () => retention.stop());
 const server = createServer(
   createApp({
     logger,
-    apiRouters: [healthRouter(), authRouter(auth), matchesRouter(new MatchQueries(matches, balls))],
+    apiRouters: [
+      healthRouter(),
+      authRouter(auth),
+      matchesRouter(new MatchQueries(matches, balls)),
+      simulateRouter(auth, new SimulateBalls(new Map([[DEMO_MATCH_ID, engine]]))),
+    ],
   }),
 );
 

@@ -93,3 +93,6 @@ export type MatchSummary = z.infer<typeof matchSummarySchema>;
 export type InningsScorecard = z.infer<typeof inningsScorecardSchema>;
 export type Scorecard = z.infer<typeof scorecardSchema>;
 export type BallsResponse = z.infer<typeof ballsResponseSchema>;
+
+/** How many balls an admin wants bowled right now; up to five overs. */
+export const simulateSchema = z.object({ balls: z.number().int().min(1).max(30).default(1) });
