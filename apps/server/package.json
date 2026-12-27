@@ -9,6 +9,7 @@
     "dev": "tsx watch --conditions=@krikbuzz/source --env-file-if-exists=../../.env src/main.ts",
     "start": "node --enable-source-maps dist/main.js",
     "check-ai": "tsx --conditions=@krikbuzz/source --env-file=../../.env tools/check-ai.ts",
+    "generate-commentary": "tsx --conditions=@krikbuzz/source --env-file=../../.env tools/generate-commentary.ts",
     "load-test": "tsx --conditions=@krikbuzz/source tools/load-test.ts"
   },
   "dependencies": {
