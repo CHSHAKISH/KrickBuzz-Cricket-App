@@ -24,6 +24,9 @@ const envSchema = z.object({
   /** Set both to create the admin account; leave both out to have none. */
   ADMIN_EMAIL: z.preprocess(blankAsUndefined, emailSchema.optional()),
   ADMIN_PASSWORD: z.preprocess(blankAsUndefined, z.string().min(12).max(128).optional()),
+  /** Without keys the match runs as usual, with ready-made text instead of live AI. */
+  GEMINI_API_KEY: z.preprocess(blankAsUndefined, z.string().trim().min(20).optional()),
+  GROQ_API_KEY: z.preprocess(blankAsUndefined, z.string().trim().min(20).optional()),
 });
 
 const checkedSchema = envSchema.superRefine((env, context) => {

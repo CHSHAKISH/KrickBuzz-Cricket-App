@@ -31,6 +31,15 @@ describe('loadEnv', () => {
     expect(loadEnv({ ...required, REDIS_URL: '' }).REDIS_URL).toBeUndefined();
   });
 
+  it('runs without AI keys, also when their lines are left empty', () => {
+    const keys = { GEMINI_API_KEY: '', GROQ_API_KEY: '' };
+
+    expect(loadEnv({ ...required, ...keys })).toMatchObject({
+      GEMINI_API_KEY: undefined,
+      GROQ_API_KEY: undefined,
+    });
+  });
+
   it('protects the database connection in production unless told otherwise', () => {
     const production = { ...required, NODE_ENV: 'production' };
 
