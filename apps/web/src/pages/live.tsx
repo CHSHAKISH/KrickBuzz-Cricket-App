@@ -2,6 +2,7 @@ import { Feed } from '../components/feed.js';
 import { Predict } from '../components/predict.js';
 import { InningsStory } from '../components/innings-story.js';
 import { InningsCard } from '../components/scorecard.js';
+import { WicketAlerts } from '../components/wicket-alerts.js';
 import type { MatchState } from '../match/match-state.js';
 import styles from './live.module.css';
 
@@ -14,6 +15,7 @@ export function LivePage({ match }: { match: MatchState }) {
       )}
       <InningsStory />
       <Predict match={match} />
+      <WicketAlerts run={match.run} />
       <div className={styles.columns}>
         {/* The key starts a new run with a short list again. */}
         <Feed key={match.run} match={match} />

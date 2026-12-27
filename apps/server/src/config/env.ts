@@ -21,6 +21,11 @@ const envSchema = z.object({
   REDIS_URL: z.preprocess(blankAsUndefined, z.url({ protocol: /^rediss?$/ }).optional()),
   /** Signs login tokens. Changing it logs everyone out. */
   JWT_SECRET: z.string().min(32),
+  /** Our public address. Render sets it by itself; elsewhere only push services see it. */
+  RENDER_EXTERNAL_URL: z.preprocess(
+    blankAsUndefined,
+    z.url({ protocol: /^https$/ }).default('https://example.com'),
+  ),
   /** Set both to create the admin account; leave both out to have none. */
   ADMIN_EMAIL: z.preprocess(blankAsUndefined, emailSchema.optional()),
   ADMIN_PASSWORD: z.preprocess(blankAsUndefined, z.string().min(12).max(128).optional()),

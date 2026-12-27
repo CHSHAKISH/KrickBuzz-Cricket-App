@@ -18,12 +18,14 @@ import { RetentionJob } from './application/retention-job.js';
 import { SimulateBalls } from './application/simulate-balls.js';
 import { Simulator } from './application/simulator.js';
 import { Summaries } from './application/summaries.js';
+import { WicketAlerts } from './application/wicket-alerts.js';
 import { loadEnv } from './config/env.js';
 import { Argon2PasswordHasher } from './infrastructure/auth/argon2-hasher.js';
 import { JwtTokenService } from './infrastructure/auth/jwt-token-service.js';
 import { createAi } from './infrastructure/ai/create-ai.js';
 import { InMemoryMessageBus } from './infrastructure/bus/in-memory-bus.js';
 import { RedisMessageBus } from './infrastructure/bus/redis-bus.js';
+import { PostgresAlertRepository } from './infrastructure/db/alert-repository.js';
 import { PostgresAiBudget } from './infrastructure/db/ai-budget-repository.js';
 import { PostgresBallRepository } from './infrastructure/db/ball-repository.js';
 import { PostgresChatRepository } from './infrastructure/db/chat-repository.js';
@@ -36,7 +38,9 @@ import { PostgresPredictionRepository } from './infrastructure/db/prediction-rep
 import { PostgresSummaryRepository } from './infrastructure/db/summary-repository.js';
 import { PostgresUserRepository } from './infrastructure/db/user-repository.js';
 import { createLogger } from './infrastructure/logger.js';
+import { WebPushSender } from './infrastructure/push/web-push-sender.js';
 import { ShutdownManager } from './infrastructure/shutdown.js';
+import { alertsRouter } from './interfaces/http/alerts.js';
 import { createApp } from './interfaces/http/app.js';
 import { askRouter } from './interfaces/http/ask.js';
 import { authRouter } from './interfaces/http/auth.js';
@@ -113,14 +117,23 @@ const summaries = new Summaries(
   () => hub.size,
   logger,
 );
+const alerts = new WicketAlerts(
+  matches,
+  new PostgresAlertRepository(pool),
+  new WebPushSender({ secret: env.JWT_SECRET, siteUrl: env.RENDER_EXTERNAL_URL }, logger),
+  logger,
+  { gapMs: 2 * 60_000, maxPhones: 1_000 },
+);
+shutdown.register('wicket alerts', () => alerts.settled());
 const engine = new MatchEngine(DEMO_MATCH_ID, {
-  // Only the server that bowls the ball writes about it, so no call is made twice.
+  // Only the server that bowls the ball reacts to it, so nothing is written or sent twice.
   publisher: {
     publish: (message) => {
       bus.publish(message);
       if (message.type !== 'ball') return;
       commentator.onBall(message);
       summaries.onBall(message);
+      alerts.onBall(message);
     },
   },
   matches,
@@ -175,6 +188,7 @@ const app = createApp({
         history: 50,
       }),
     ),
+    alertsRouter(alerts, new RateLimiter({ limit: 20, windowMs: 60_000 })),
     simulateRouter(auth, new SimulateBalls(new Map([[DEMO_MATCH_ID, engine]]))),
   ],
 });

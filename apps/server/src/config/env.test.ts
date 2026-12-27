@@ -17,6 +17,7 @@ describe('loadEnv', () => {
       DATABASE_URL,
       DATABASE_SSL: 'off',
       REDIS_URL: undefined,
+      RENDER_EXTERNAL_URL: 'https://example.com',
       JWT_SECRET,
       ADMIN_EMAIL: undefined,
       ADMIN_PASSWORD: undefined,

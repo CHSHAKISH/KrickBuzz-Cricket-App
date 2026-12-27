@@ -1,4 +1,5 @@
 import type {
+  AlertSubscription,
   InningsNumber,
   LeaderboardEntry,
   MatchMessage,
@@ -204,4 +205,24 @@ export interface MessagePublisher {
 export interface MessageBus extends MessagePublisher {
   /** Returns a function that ends the subscription. */
   subscribe(handler: (message: MatchMessage) => void): () => void;
+}
+
+export interface AlertRepository {
+  /** Turns alerts on for one run, or moves them to it. False if there are already `max`. */
+  save(matchId: string, run: number, phone: AlertSubscription, max: number): Promise<boolean>;
+  remove(endpoints: readonly string[]): Promise<void>;
+  /** Forgets the phones of finished runs. */
+  removeBefore(matchId: string, run: number): Promise<void>;
+  /**
+   * The phones that had no alert for `gapMs`, and counts this one as sent. A phone is
+   * given to one caller only, even when several servers ask at the same moment.
+   */
+  claimDue(matchId: string, run: number, gapMs: number): Promise<AlertSubscription[]>;
+}
+
+export interface PushSender {
+  /** Browsers need it to accept alerts from us and nobody else. */
+  readonly publicKey: string;
+  /** Never throws. `gone` means that this phone does not want alerts any more. */
+  send(phone: AlertSubscription, payload: string): Promise<'sent' | 'gone' | 'failed'>;
 }

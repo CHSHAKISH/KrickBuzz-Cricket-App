@@ -47,3 +47,25 @@ async function openPage(request) {
   });
   return Promise.race([fresh.then((page) => (page.ok ? page : saved)), late]).catch(() => saved);
 }
+
+self.addEventListener('push', (event) => {
+  const { title, body } = event.data.json();
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: '/icon-192.png',
+      // A new wicket takes the place of the last one, so they never pile up.
+      tag: 'wicket',
+      renotify: true,
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: 'window' })
+      .then(([open]) => (open ? open.focus() : self.clients.openWindow('/'))),
+  );
+});

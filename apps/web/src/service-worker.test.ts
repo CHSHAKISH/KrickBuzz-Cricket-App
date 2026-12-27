@@ -5,6 +5,7 @@ import CODE from '../service-worker.js?raw';
 const SITE = 'https://krikbuzz.test';
 
 type Listener = (event: object) => void;
+type Work = Promise<unknown>;
 interface Reply {
   ok: boolean;
   from: string;
@@ -13,6 +14,9 @@ interface Reply {
 let listeners: Map<string, Listener>;
 let stores: Map<string, Map<string, Reply>>;
 let network: () => Promise<Reply>;
+let shown: object[];
+let windows: { focus: () => Promise<void> }[];
+let opened: string[];
 
 /** A small copy of what browsers give a service worker. */
 beforeEach(() => {
@@ -22,6 +26,9 @@ beforeEach(() => {
   network = () => Promise.resolve({ ok: true, from: 'network' });
   const pathOf = (request: string | { url: string }) =>
     new URL(typeof request === 'string' ? request : request.url, SITE).pathname;
+  shown = [];
+  windows = [];
+  opened = [];
   runInNewContext(CODE, {
     VERSION: 'new',
     FILES: ['/', '/assets/app.js'],
@@ -33,7 +40,15 @@ beforeEach(() => {
     fetch: () => network(),
     self: {
       location: { origin: SITE },
-      clients: { claim: () => Promise.resolve() },
+      clients: {
+        claim: () => Promise.resolve(),
+        matchAll: () => Promise.resolve(windows),
+        openWindow: (path: string) => Promise.resolve(opened.push(path)),
+      },
+      registration: {
+        showNotification: (title: string, options: object) =>
+          Promise.resolve(shown.push({ title, ...options })),
+      },
       skipWaiting: () => Promise.resolve(),
       addEventListener: (type: string, listener: Listener) => listeners.set(type, listener),
     },
@@ -58,9 +73,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function run(type: 'install' | 'activate'): Promise<void> {
-  let work: Promise<unknown> | undefined;
-  listeners.get(type)?.({ waitUntil: (promise: Promise<unknown>) => (work = promise) });
+async function run(type: string, event: object = {}): Promise<void> {
+  let work: Work | undefined;
+  listeners.get(type)?.({ ...event, waitUntil: (promise: Work) => (work = promise) });
   await work;
 }
 
@@ -114,5 +129,26 @@ describe('service worker', () => {
     const page = open('/');
     await vi.advanceTimersByTimeAsync(3_000);
     await expect(page).resolves.toMatchObject({ from: 'phone' });
+  });
+});
+
+describe('wicket alerts in the service worker', () => {
+  it('shows the wicket in place of the last one', async () => {
+    const wicket = { title: 'Wicket! MM 120/5 (15.2)', body: 'A Bat is out, bowled.' };
+    await run('push', { data: { json: () => wicket } });
+    expect(shown).toEqual([expect.objectContaining({ ...wicket, tag: 'wicket', renotify: true })]);
+  });
+
+  it('goes to the open app after a tap, or opens it', async () => {
+    const notification = { close: vi.fn() };
+    await run('notificationclick', { notification });
+    expect(opened).toEqual(['/']);
+
+    const focus = vi.fn(() => Promise.resolve());
+    windows = [{ focus }];
+    await run('notificationclick', { notification });
+    expect(focus).toHaveBeenCalledOnce();
+    expect(opened).toHaveLength(1);
+    expect(notification.close).toHaveBeenCalledTimes(2);
   });
 });
