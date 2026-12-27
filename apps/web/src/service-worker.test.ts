@@ -1,0 +1,118 @@
+import { runInNewContext } from 'node:vm';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import CODE from '../service-worker.js?raw';
+
+const SITE = 'https://krikbuzz.test';
+
+type Listener = (event: object) => void;
+interface Reply {
+  ok: boolean;
+  from: string;
+}
+
+let listeners: Map<string, Listener>;
+let stores: Map<string, Map<string, Reply>>;
+let network: () => Promise<Reply>;
+
+/** A small copy of what browsers give a service worker. */
+beforeEach(() => {
+  listeners = new Map();
+  stores = new Map([['krikbuzz-old', new Map([['/old.js', { ok: true, from: 'phone' }]])]]);
+  stores.set('another-app', new Map());
+  network = () => Promise.resolve({ ok: true, from: 'network' });
+  const pathOf = (request: string | { url: string }) =>
+    new URL(typeof request === 'string' ? request : request.url, SITE).pathname;
+  runInNewContext(CODE, {
+    VERSION: 'new',
+    FILES: ['/', '/assets/app.js'],
+    URL,
+    setTimeout: (run: () => void, wait: number) => setTimeout(run, wait),
+    Request: class {
+      constructor(readonly url: string) {}
+    },
+    fetch: () => network(),
+    self: {
+      location: { origin: SITE },
+      clients: { claim: () => Promise.resolve() },
+      skipWaiting: () => Promise.resolve(),
+      addEventListener: (type: string, listener: Listener) => listeners.set(type, listener),
+    },
+    caches: {
+      keys: () => Promise.resolve([...stores.keys()]),
+      delete: (name: string) => Promise.resolve(stores.delete(name)),
+      open: (name: string) => {
+        const store = new Map<string, Reply>();
+        stores.set(name, store);
+        const addAll = (requests: { url: string }[]) => {
+          for (const request of requests) store.set(pathOf(request), { ok: true, from: 'phone' });
+          return Promise.resolve();
+        };
+        return Promise.resolve({ addAll });
+      },
+      match: (request: string | { url: string }) =>
+        Promise.resolve([...stores.values()].map((s) => s.get(pathOf(request))).find(Boolean)),
+    },
+  });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+async function run(type: 'install' | 'activate'): Promise<void> {
+  let work: Promise<unknown> | undefined;
+  listeners.get(type)?.({ waitUntil: (promise: Promise<unknown>) => (work = promise) });
+  await work;
+}
+
+/** What the page gets, or undefined when the browser handles the request itself. */
+function ask(path: string, options: { mode?: string; method?: string } = {}) {
+  let reply: Promise<Reply> | undefined;
+  const request = { url: new URL(path, SITE).href, method: 'GET', mode: 'cors', ...options };
+  listeners.get('fetch')?.({ request, respondWith: (r: Promise<Reply>) => (reply = r) });
+  return reply;
+}
+const open = (path: string) => ask(path, { mode: 'navigate' });
+
+describe('service worker', () => {
+  beforeEach(async () => {
+    await run('install');
+    await run('activate');
+  });
+
+  it('keeps the new files and removes only its own old ones', () => {
+    expect([...stores.keys()]).toEqual(['another-app', 'krikbuzz-new']);
+  });
+
+  it.each([
+    ['/api/matches/demo/current', {}],
+    ['/api/chat', { method: 'POST' }],
+    ['https://elsewhere.test/app.js', {}],
+  ])('leaves %s to the network', (path, options) => {
+    expect(ask(path, options)).toBeUndefined();
+  });
+
+  it('gives built files from the phone', async () => {
+    await expect(ask('/assets/app.js')).resolves.toMatchObject({ from: 'phone' });
+    await expect(ask('/assets/newer.js')).resolves.toMatchObject({ from: 'network' });
+  });
+
+  it('opens the newest page when there is a network', async () => {
+    await expect(open('/scorecard')).resolves.toMatchObject({ from: 'network' });
+  });
+
+  it.each([
+    ['there is no network', () => Promise.reject(new TypeError('Failed to fetch'))],
+    ['the server is broken', () => Promise.resolve({ ok: false, from: 'network' })],
+  ])('opens the saved page when %s', async (_name, answer) => {
+    network = answer;
+    await expect(open('/scorecard')).resolves.toMatchObject({ from: 'phone' });
+  });
+
+  it('does not wait long for a very slow network', async () => {
+    vi.useFakeTimers();
+    network = () => new Promise(() => undefined);
+    const page = open('/');
+    await vi.advanceTimersByTimeAsync(3_000);
+    await expect(page).resolves.toMatchObject({ from: 'phone' });
+  });
+});

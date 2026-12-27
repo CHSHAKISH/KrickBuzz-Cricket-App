@@ -8,7 +8,7 @@ import { teamOf, type MatchState } from '../match/match-state.js';
 
 /** The scoreboard with one of the match pages below it, in every state the match can be in. */
 export function MatchPage({ children }: { children: (match: MatchState) => ReactNode }) {
-  const { match, connection, error, reload } = useMatch();
+  const { match, connection, error, savedAt, reload } = useMatch();
   usePageTitle(match);
 
   if (!match)
@@ -17,7 +17,7 @@ export function MatchPage({ children }: { children: (match: MatchState) => React
     <>
       <Announcer />
       {match.balls.length === 0 ? <NoBallsYet /> : <Scoreboard match={match} />}
-      <ConnectionBanner status={connection} />
+      <ConnectionBanner status={connection} savedAt={savedAt} />
       {match.balls.length > 0 && children(match)}
     </>
   );

@@ -8,9 +8,21 @@ const NOTES: Partial<Record<ConnectionStatus, string>> = {
   reconnecting: 'Connection lost. Reconnecting; you will not miss a ball.',
 };
 
+const day = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
 /** Says when the score on screen may be old. Short drops pass without a flash. */
-export function ConnectionBanner({ status }: { status: ConnectionStatus }) {
-  const note = useDelayed(NOTES[status] ?? null, 1_500);
+export function ConnectionBanner({
+  status,
+  savedAt,
+}: {
+  status: ConnectionStatus;
+  savedAt: number | null;
+}) {
+  const saved =
+    savedAt === null
+      ? null
+      : `No connection. This is the match as you saw it on ${day.format(savedAt)}.`;
+  const note = useDelayed(saved ?? NOTES[status] ?? null, 1_500);
   return <div role="status">{note !== null && <p className={styles.banner}>{note}</p>}</div>;
 }
 

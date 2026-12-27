@@ -10,6 +10,7 @@ export function fakeStore() {
     connection: 'connecting',
     error: null,
     overResult: null,
+    savedAt: null,
   };
   const listeners = new Set<() => void>();
   const followers = new Set<(message: LiveMessage) => void>();

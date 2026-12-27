@@ -41,6 +41,21 @@ export default tseslint.config(
     },
   },
   {
+    files: ['apps/web/service-worker.js'],
+    languageOptions: {
+      globals: {
+        caches: 'readonly',
+        fetch: 'readonly',
+        FILES: 'readonly',
+        Request: 'readonly',
+        self: 'readonly',
+        setTimeout: 'readonly',
+        URL: 'readonly',
+        VERSION: 'readonly',
+      },
+    },
+  },
+  {
     files: ['apps/server/src/domain/**/*.ts'],
     rules: forbidLayers('application', 'infrastructure', 'interfaces', 'config'),
   },

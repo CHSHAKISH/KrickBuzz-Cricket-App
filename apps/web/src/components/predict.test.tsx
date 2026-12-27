@@ -91,7 +91,7 @@ beforeEach(() => {
   server = new FakeMatch();
   server.bowlMany(2);
   const match = fromCurrentRun(server.current(), null);
-  snapshot = { match, connection: 'live', error: null, overResult: null };
+  snapshot = { match, connection: 'live', error: null, overResult: null, savedAt: null };
 });
 afterEach(() => {
   vi.useRealTimers();

@@ -53,6 +53,7 @@ function answer(socket = FakeSocket.last, gap = false): void {
 }
 
 beforeEach(async () => {
+  localStorage.clear();
   vi.useFakeTimers();
   vi.stubGlobal('WebSocket', FakeSocket);
   FakeSocket.all = [];
@@ -243,5 +244,85 @@ describe('MatchStore while the server is down', () => {
     serverUp = true;
     await vi.advanceTimersByTimeAsync(3_000);
     expectEverything();
+  });
+});
+
+describe('MatchStore without a network', () => {
+  const openAgain = async () => {
+    store.stop();
+    store = new MatchStore('demo');
+    store.start();
+    await settle();
+  };
+  /** Leaving the page saves the match. */
+  const leave = () => window.dispatchEvent(new Event('pagehide'));
+
+  it('opens with the match as this phone last saw it, and says from when', async () => {
+    answer();
+    FakeSocket.last.send(server.bowl());
+    const lastHeard = Date.now();
+    serverUp = false;
+    // The page stays open for a minute without a network, and only then closes.
+    await vi.advanceTimersByTimeAsync(60_000);
+    leave();
+    await openAgain();
+
+    expect(store.getSnapshot()).toMatchObject({ savedAt: lastHeard, error: null });
+    expectEverything();
+  });
+
+  it('goes back to the live match by itself', async () => {
+    answer();
+    leave();
+    serverUp = false;
+    await openAgain();
+    server.bowlMany(130);
+    serverUp = true;
+    await vi.advanceTimersByTimeAsync(3_000);
+
+    expect(store.getSnapshot().savedAt).toBeNull();
+    expectEverything();
+  });
+
+  it('does not call an old saved match the one before this', async () => {
+    answer();
+    for (const ball of server.bowlMany(115)) FakeSocket.last.send(ball);
+    for (const ball of server.bowlMany(10, bowled)) FakeSocket.last.send(ball);
+    leave();
+    serverUp = false;
+    await openAgain();
+    expect(store.getSnapshot().match?.run).toBe(1);
+    server.bowlMany(3);
+    serverUp = true;
+    await vi.advanceTimersByTimeAsync(3_000);
+
+    expect(store.getSnapshot().match).toMatchObject({ run: 2, previousResult: null });
+  });
+
+  it('shows the saved match while a slow network is still loading', async () => {
+    answer();
+    leave();
+    const fast = fetch;
+    vi.stubGlobal('fetch', async () => {
+      await new Promise((resolve) => setTimeout(resolve, 8_000));
+      return fast('/');
+    });
+    await openAgain();
+    expect(store.getSnapshot().match).toBeNull();
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(store.getSnapshot().savedAt).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(5_000);
+
+    expect(store.getSnapshot().savedAt).toBeNull();
+    expectEverything();
+  });
+
+  it('throws away a saved match it cannot read', async () => {
+    localStorage.setItem('krikbuzz.match.demo', '{"at":1,"current":{"balls":7}}');
+    serverUp = false;
+    await openAgain();
+
+    expect(store.getSnapshot()).toMatchObject({ match: null, savedAt: null });
+    expect(localStorage.getItem('krikbuzz.match.demo')).toBeNull();
   });
 });

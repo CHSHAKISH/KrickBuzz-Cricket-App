@@ -13,6 +13,11 @@ session.start();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('index.html has no #root element.');
+// Not in development, where it would keep showing old code.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  // Without it the app still works, only not offline.
+  navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+}
 createRoot(root).render(
   <StrictMode>
     <App match={match} session={session} />

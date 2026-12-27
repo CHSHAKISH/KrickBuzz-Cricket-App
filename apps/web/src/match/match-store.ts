@@ -2,6 +2,7 @@ import type { Ball, CurrentRun, LeaderboardMessage, LiveMessage } from '@krikbuz
 import { api, ApiError } from '../api/client.js';
 import { LiveConnection, type ConnectionStatus } from './live-connection.js';
 import { addBall, amendBall, fromCurrentRun, type MatchState } from './match-state.js';
+import { readSavedMatch, saveMatch } from './saved-match.js';
 
 export interface MatchSnapshot {
   /** Null until the match has loaded for the first time. */
@@ -11,11 +12,16 @@ export interface MatchSnapshot {
   readonly error: string | null;
   /** The latest over that was scored for predictions, while we were connected. */
   readonly overResult: LeaderboardMessage | null;
+  /** Set while we show the copy kept on this phone: when the server last sent it. */
+  readonly savedAt: number | null;
 }
 
 /** After this long away, one compressed download is smaller than replaying every ball. */
 const RELOAD_AFTER_MS = 2 * 60_000;
 const RETRY_LOAD_MS = 3_000;
+/** On a very slow network the saved copy appears after this long. */
+const SHOW_SAVED_AFTER_MS = 3_000;
+const SAVE_EVERY_MS = 15_000;
 
 /**
  * The live match for the whole app. It loads the current run once, then keeps
@@ -27,6 +33,7 @@ export class MatchStore {
     connection: 'connecting',
     error: null,
     overResult: null,
+    savedAt: null,
   };
   private readonly listeners = new Set<() => void>();
   private readonly followers = new Set<(message: LiveMessage) => void>();
@@ -35,6 +42,9 @@ export class MatchStore {
   /** Balls that arrived while the match was being loaded. */
   private waiting: Ball[] = [];
   private retry: number | undefined;
+  private showSaved: number | undefined;
+  private save: number | undefined;
+  /** When the server last told us the score. */
   private lastBallAt = 0;
   private running = false;
 
@@ -69,12 +79,22 @@ export class MatchStore {
 
   start(): void {
     this.running = true;
+    window.addEventListener('pagehide', this.keep);
+    document.addEventListener('visibilitychange', this.keep);
+    this.save = window.setInterval(this.keep, SAVE_EVERY_MS);
+    this.showSaved = window.setTimeout(() => {
+      this.useSaved();
+    }, SHOW_SAVED_AFTER_MS);
     void this.load();
   }
 
   stop(): void {
     this.running = false;
     clearTimeout(this.retry);
+    clearTimeout(this.showSaved);
+    clearInterval(this.save);
+    window.removeEventListener('pagehide', this.keep);
+    document.removeEventListener('visibilitychange', this.keep);
     this.connection.stop();
   }
 
@@ -85,11 +105,13 @@ export class MatchStore {
     clearTimeout(this.retry);
     try {
       const current = await api<CurrentRun>(`/api/matches/${this.matchId}/current`);
+      // A saved copy may be days old, so it says nothing about the match before this one.
+      const before = this.snapshot.savedAt === null ? this.snapshot.match : null;
       // The answer can be older than what we already show.
-      const before = this.snapshot.match;
       if (!before || current.lastSeq >= before.lastSeq) {
-        this.update({ match: fromCurrentRun(current, before), error: null });
+        this.update({ match: fromCurrentRun(current, before), error: null, savedAt: null });
       }
+      clearTimeout(this.showSaved);
       this.lastBallAt = Date.now();
       this.loading = false;
       this.addWaiting();
@@ -98,12 +120,27 @@ export class MatchStore {
       this.loading = false;
       this.waiting = [];
       if (!this.isRunning()) return;
+      this.useSaved();
       if (!this.snapshot.match) {
         const message = error instanceof ApiError ? error.message : 'The match could not be shown.';
         this.update({ error: message });
       }
       this.retry = window.setTimeout(() => void this.load(), RETRY_LOAD_MS);
     }
+  };
+
+  /** Shows the match as this phone last saw it, until the server can be reached. */
+  private useSaved(): void {
+    if (this.snapshot.match) return;
+    const saved = readSavedMatch(this.matchId);
+    if (!saved) return;
+    const connection = navigator.onLine ? 'reconnecting' : 'offline';
+    this.update({ match: saved.match, savedAt: saved.at, connection, error: null });
+  }
+
+  private readonly keep = (): void => {
+    const { match, savedAt } = this.snapshot;
+    if (match && savedAt === null) saveMatch(this.matchId, match, this.lastBallAt);
   };
 
   /** A method, because the answer can change while `load` is waiting. */
