@@ -49,6 +49,7 @@ export class Moderator {
         input: JSON.stringify({ message: text }),
         schema: verdictSchema,
         maxTokens: 400,
+        temperature: 0,
         // The fan is waiting to see their message.
         timeoutMs: 5_000,
       });

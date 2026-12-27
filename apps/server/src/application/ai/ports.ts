@@ -9,6 +9,8 @@ export interface ModelRequest {
   /** JSON Schema. */
   schema: Record<string, unknown>;
   maxTokens: number;
+  /** 0 for the same answer every time, higher for more variety. The model decides if left out. */
+  temperature?: number;
 }
 
 /** One AI model at one provider. Adding a provider means adding a class with this shape. */

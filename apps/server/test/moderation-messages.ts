@@ -12,6 +12,7 @@ export const CLEAR_ABUSE: readonly ModerationCase[] = blocked(
   'FUUUUCK this team',
   'f.u.c.k you',
   'f u c k you',
+  'ch u t i y a',
   'f**k you all',
   'fu\u200Bck you',
   'ｆｕｃｋ you',

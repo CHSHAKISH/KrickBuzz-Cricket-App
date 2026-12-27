@@ -38,6 +38,7 @@ Examples, as question: lookup names, complete
 "Who is bowling?": at_crease, true
 "Best bowler, and how many extras?": best_bowler and extras, true
 "What is the target and will they reach it?": chase, false
+"How many wickets does Sirocco have, and can he get one more?": player, false
 "Will it rain?": none, false`;
 
 const planSchema = z.object({
@@ -117,6 +118,7 @@ export class AskMatch {
         }),
         schema: planSchema,
         maxTokens: 600,
+        temperature: 0,
         timeoutMs: 9_000,
       });
       const plan = { ...value, lookups: value.lookups.slice(0, MAX_LOOKUPS) };

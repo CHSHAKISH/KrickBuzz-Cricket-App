@@ -68,16 +68,17 @@ function wordsOf(text: string): string[] {
   const words = parts.map((part) =>
     /\p{L}/u.test(part) ? part.replaceAll(/\d/g, (digit) => DIGITS[digit] ?? digit) : part,
   );
-  // "f u c k" and "f.u.c.k" become one word.
+  // "f u c k", "f.u.c.k" and "fu c k y" become one word. Pieces of two letters join in only
+  // next to at least three single ones, because ordinary sentences have short words too.
   const joined: string[] = [];
-  let letters = '';
+  let pieces: string[] = [];
   for (const word of [...words, '']) {
-    if (/^[\p{L}*]$/u.test(word)) {
-      letters += word;
+    if (/^[\p{L}*]{1,2}$/u.test(word)) {
+      pieces.push(word);
       continue;
     }
-    if (letters.length > 2) joined.push(letters);
-    letters = '';
+    if (pieces.filter(({ length }) => length === 1).length >= 3) joined.push(pieces.join(''));
+    pieces = [];
   }
   return [...words, ...joined];
 }

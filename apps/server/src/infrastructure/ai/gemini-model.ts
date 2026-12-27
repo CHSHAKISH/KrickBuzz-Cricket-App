@@ -17,12 +17,13 @@ export class GeminiModel implements AiModel {
   ) {}
 
   async complete(request: ModelRequest, signal: AbortSignal): Promise<string> {
-    const { system, input, schema, maxTokens } = request;
+    const { system, input, schema, maxTokens, temperature } = request;
     const body = {
       systemInstruction: { parts: [{ text: system }] },
       contents: [{ role: 'user', parts: [{ text: input }] }],
       generationConfig: {
         maxOutputTokens: maxTokens,
+        ...(temperature !== undefined && { temperature }),
         responseMimeType: 'application/json',
         responseJsonSchema: schema,
       },

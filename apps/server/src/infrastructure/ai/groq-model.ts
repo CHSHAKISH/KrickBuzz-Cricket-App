@@ -17,7 +17,7 @@ export class GroqModel implements AiModel {
   ) {}
 
   async complete(request: ModelRequest, signal: AbortSignal): Promise<string> {
-    const { system, input, schema, maxTokens } = request;
+    const { system, input, schema, maxTokens, temperature } = request;
     const body = {
       model: this.id,
       messages: [
@@ -25,6 +25,7 @@ export class GroqModel implements AiModel {
         { role: 'user', content: input },
       ],
       max_completion_tokens: maxTokens,
+      ...(temperature !== undefined && { temperature }),
       response_format: {
         type: 'json_schema',
         json_schema: { name: 'answer', strict: true, schema },

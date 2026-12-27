@@ -47,6 +47,10 @@ export const ANSWERABLE: readonly AskCase[] = [
     expect: [lookup('top_scorer'), lookup('run_rate')],
   },
   {
+    question: 'How many runs does Dunesh have, and will he reach fifty?',
+    expect: [lookup('player', { player: 'Kabir Dunesh' })],
+  },
+  {
     question: 'Who is the best bowler for the Falcons?',
     expect: [lookup('best_bowler', { team: FALCONS })],
   },

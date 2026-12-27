@@ -29,6 +29,8 @@ export interface AiQuestion<T> {
   /** What a usable answer looks like. Anything else counts as a failure. */
   schema: z.ZodType<T>;
   maxTokens: number;
+  /** 0 for decisions, which should not change from one call to the next. */
+  temperature?: number;
   /** Longest wait in total. */
   timeoutMs: number;
 }
@@ -67,8 +69,14 @@ export class Ai {
 
   /** Throws AiUnavailableError if no model gave a usable answer in time. */
   async ask<T>(purpose: AiPurpose, question: AiQuestion<T>): Promise<{ value: T; model: string }> {
-    const { system, input, maxTokens, timeoutMs } = question;
-    const request = { system, input, maxTokens, schema: toJsonSchema(question.schema) };
+    const { system, input, maxTokens, temperature, timeoutMs } = question;
+    const request = {
+      system,
+      input,
+      maxTokens,
+      schema: toJsonSchema(question.schema),
+      ...(temperature !== undefined && { temperature }),
+    };
     const deadline = AbortSignal.timeout(timeoutMs);
 
     for (const { model, perDay, breaker } of this.entries) {
