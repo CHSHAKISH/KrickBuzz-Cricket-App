@@ -7,8 +7,11 @@ const CACHE = `krikbuzz-${VERSION}`;
 const PAGE_WAIT_MS = 3_000;
 
 self.addEventListener('install', (event) => {
-  // `reload` skips the browser's own cache, which may hold older files.
-  const requests = FILES.map((path) => new Request(path, { cache: 'reload' }));
+  // Names in /assets/ change with their content, so the copy the page has just downloaded is
+  // right. For the others, `reload` skips the browser's own cache, which may be older.
+  const requests = FILES.map(
+    (path) => new Request(path, { cache: path.startsWith('/assets/') ? 'default' : 'reload' }),
+  );
   event.waitUntil(
     caches
       .open(CACHE)

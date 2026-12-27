@@ -14,6 +14,7 @@ interface Reply {
 let listeners: Map<string, Listener>;
 let stores: Map<string, Map<string, Reply>>;
 let network: () => Promise<Reply>;
+let cacheModes: Record<string, string>;
 let shown: object[];
 let windows: { focus: () => Promise<void> }[];
 let opened: string[];
@@ -26,6 +27,7 @@ beforeEach(() => {
   network = () => Promise.resolve({ ok: true, from: 'network' });
   const pathOf = (request: string | { url: string }) =>
     new URL(typeof request === 'string' ? request : request.url, SITE).pathname;
+  cacheModes = {};
   shown = [];
   windows = [];
   opened = [];
@@ -35,7 +37,12 @@ beforeEach(() => {
     URL,
     setTimeout: (run: () => void, wait: number) => setTimeout(run, wait),
     Request: class {
-      constructor(readonly url: string) {}
+      constructor(
+        readonly url: string,
+        options: { cache: string },
+      ) {
+        cacheModes[url] = options.cache;
+      }
     },
     fetch: () => network(),
     self: {
@@ -96,6 +103,10 @@ describe('service worker', () => {
 
   it('keeps the new files and removes only its own old ones', () => {
     expect([...stores.keys()]).toEqual(['another-app', 'krikbuzz-new']);
+  });
+
+  it('does not download again what the page has just loaded', () => {
+    expect(cacheModes).toEqual({ '/': 'reload', '/assets/app.js': 'default' });
   });
 
   it.each([
