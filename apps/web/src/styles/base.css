@@ -30,6 +30,7 @@
 
   --radius: 10px;
   --gap: 16px;
+  --text: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
   --display: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
   color-scheme: light;
 }
@@ -70,13 +71,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font:
-    16px/1.5 system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    'Noto Sans',
-    sans-serif;
+  font: 17px/1.5 var(--text);
   overflow-wrap: break-word;
 }
 

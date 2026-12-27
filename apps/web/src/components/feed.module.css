@@ -72,13 +72,16 @@
   font-weight: 700;
 }
 
-.fresh {
-  animation: arrive 320ms ease-out;
+/* A new ball lights up briefly. The tint is light enough to keep the text readable. */
+@media (prefers-reduced-motion: no-preference) {
+  .fresh {
+    animation: arrive 320ms ease-out;
+  }
 }
 
 @keyframes arrive {
   from {
-    background: color-mix(in srgb, var(--board-accent) 35%, transparent);
+    background: color-mix(in srgb, var(--board-accent) 14%, transparent);
   }
 }
 

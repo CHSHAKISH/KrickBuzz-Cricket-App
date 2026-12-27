@@ -23,9 +23,7 @@
 
 .total small {
   color: var(--muted);
-  font:
-    14px system-ui,
-    sans-serif;
+  font: 14px var(--text);
 }
 
 .table {
