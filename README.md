@@ -6,6 +6,27 @@ A real-time cricket match centre for the phone. Every ball reaches every fan wit
 
 A simulated T20 match (id `demo`) runs all day, with a ball every 2.3 seconds.
 
+## For evaluators: try it in two minutes
+
+Open the live link. Watching, the scorecard, Ask and the leaderboard need no login. To predict or chat, log in (or create your own account, no email is sent).
+
+| Role  | Email                    | Password            |
+| ----- | ------------------------ | ------------------- |
+| Fan   | `demo.fan@krikbuzz.live` | `KrikbuzzFan2026`   |
+| Admin | `judge@krikbuzz.live`    | `KrikbuzzJudge2026` |
+
+These accounts are only for testing. The admin can do one thing extra: bowl balls at once with `POST /api/matches/demo/simulate`.
+
+| Where         | Try this                                                                                                  |
+| ------------- | --------------------------------------------------------------------------------------------------------- |
+| **Live**      | The score moves by itself. Predict the next over. Turn on wicket alerts. After an innings, open its story |
+| **Scorecard** | Batting, bowling, extras and fall of wickets. Turn on flight mode and reload: it still opens              |
+| **Chat**      | Send a message, then an insult (it is refused). Six messages in 10 seconds: the sixth is refused          |
+| **Ask**       | "Who is the top scorer?", then "How many people are in the stadium?" The microphone asks by voice         |
+| **Leaders**   | Points for all matches or this match                                                                      |
+
+The first visit after a quiet spell can take a few seconds.
+
 ## Feature status
 
 | Feature                   | Status | Notes                                                                                                                            |
@@ -38,14 +59,9 @@ Then open <http://localhost:5173>. The API runs beside it at <http://localhost:3
 
 [`.env.example`](.env.example) explains every setting and works as it is. The AI keys are optional: without them the match, chat and Ask still work, with ready-made text and simpler rules.
 
-## Test logins
+## Local logins
 
-| Where | Role  | Login                                                                                                                                         |
-| ----- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Live  | Fan   | Sign up with any email address, for example `you@example.com`. No email is sent                                                               |
-| Live  | Admin | Given with the submission. A password in a public repository would let anyone take over the match                                             |
-| Local | Fan   | Sign up                                                                                                                                       |
-| Local | Admin | `admin@krikbuzz.local` / `dev-only-admin-password`, from `.env.example`. The server refuses to start in production with this example password |
+The live logins are [at the top](#for-evaluators-try-it-in-two-minutes). Locally, sign up as a fan, or use the admin `admin@krikbuzz.local` / `dev-only-admin-password` from `.env.example`. The server refuses to start in production with this example password.
 
 ## API
 
