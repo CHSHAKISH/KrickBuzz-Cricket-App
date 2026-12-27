@@ -10,6 +10,7 @@
     "start": "node --enable-source-maps dist/main.js",
     "check-ai": "tsx --conditions=@krikbuzz/source --env-file=../../.env tools/check-ai.ts",
     "eval-ask": "tsx --conditions=@krikbuzz/source --env-file=../../.env tools/eval-ask.ts",
+    "eval-moderation": "tsx --conditions=@krikbuzz/source --env-file=../../.env tools/eval-moderation.ts",
     "generate-commentary": "tsx --conditions=@krikbuzz/source --env-file=../../.env tools/generate-commentary.ts",
     "load-test": "tsx --conditions=@krikbuzz/source tools/load-test.ts"
   },

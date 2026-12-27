@@ -82,6 +82,12 @@ const SQUADS: readonly [Squad, Squad, Squad, Squad] = [
   },
 ];
 
+/** All teams and players, for telling a name from an unknown word. */
+export const EVERY_NAME: readonly string[] = SQUADS.flatMap(({ name, players }) => [
+  name,
+  ...players,
+]);
+
 const [comets, falcons, mavericks, hawks] = SQUADS;
 const PAIRINGS: readonly (readonly [Squad, Squad])[] = [
   [comets, falcons],

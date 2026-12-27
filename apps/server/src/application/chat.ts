@@ -1,5 +1,6 @@
 import type { ChatMessage, User } from '@krikbuzz/shared';
 import { AppError } from './errors.js';
+import type { Moderator } from './moderator.js';
 import type { ChatRepository, MatchReader, MessagePublisher } from './ports.js';
 import { RateLimitError } from './rate-limiter.js';
 
@@ -14,6 +15,7 @@ export interface ChatOptions {
 export class Chat {
   constructor(
     private readonly matches: MatchReader,
+    private readonly moderator: Pick<Moderator, 'allows'>,
     private readonly messages: ChatRepository,
     private readonly publisher: MessagePublisher,
     private readonly options: ChatOptions,
@@ -24,6 +26,15 @@ export class Chat {
     const { limit, windowMs } = this.options;
     const waitMs = await this.messages.countAttempt(user.id, limit, windowMs);
     if (waitMs > 0) throw new RateLimitError(Math.ceil(waitMs / 1_000));
+
+    // After the limit, so a flood of messages cannot use up the AI calls.
+    if (!(await this.moderator.allows(text))) {
+      throw new AppError(
+        'rejected_content',
+        'MESSAGE_BLOCKED',
+        'Your message was not sent, because it could hurt someone. Please keep the chat friendly.',
+      );
+    }
 
     const { id, at } = await this.messages.save(matchId, user.id, text);
     const message: ChatMessage = {

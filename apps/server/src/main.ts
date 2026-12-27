@@ -9,6 +9,7 @@ import { Chat } from './application/chat.js';
 import { Commentator } from './application/commentator.js';
 import { MatchEngine } from './application/match-engine.js';
 import { MatchQueries } from './application/match-queries.js';
+import { Moderator } from './application/moderator.js';
 import type { MessageBus } from './application/ports.js';
 import { PredictionJudge } from './application/prediction-judge.js';
 import { Predictions } from './application/predictions.js';
@@ -153,7 +154,11 @@ const app = createApp({
     chatRouter(
       auth,
       // The limit of the brief: 5 messages in 10 seconds.
-      new Chat(matches, messages, bus, { limit: 5, windowMs: 10_000, history: 50 }),
+      new Chat(matches, new Moderator(ai, logger), messages, bus, {
+        limit: 5,
+        windowMs: 10_000,
+        history: 50,
+      }),
     ),
     simulateRouter(auth, new SimulateBalls(new Map([[DEMO_MATCH_ID, engine]]))),
   ],

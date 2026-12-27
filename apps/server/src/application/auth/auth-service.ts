@@ -1,4 +1,5 @@
 import type { AuthResponse, LoginInput, SignupInput, User } from '@krikbuzz/shared';
+import { judge } from '../../domain/moderation/judge.js';
 import { AppError } from '../errors.js';
 import type { Account, PasswordHasher, TokenService, UserRepository } from './ports.js';
 
@@ -13,6 +14,10 @@ export class AuthService {
   ) {}
 
   async signup({ email, password, name }: SignupInput): Promise<AuthResponse> {
+    // Everyone sees the name in the chat and on the leaderboard.
+    if (judge(name) === 'blocked') {
+      throw new AppError('rejected_content', 'NAME_BLOCKED', 'Please choose a different name.');
+    }
     const passwordHash = await this.passwords.hash(password);
     const account = await this.users.createFan({ email, name, passwordHash });
     if (!account) {

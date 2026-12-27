@@ -1,9 +1,10 @@
 import { chatHistorySchema, chatResponseSchema, type MatchMessage } from '@krikbuzz/shared';
 import type { Express } from 'express';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../src/application/auth/auth-service.js';
 import { Chat, type ChatOptions } from '../src/application/chat.js';
+import { Moderator } from '../src/application/moderator.js';
 import { Argon2PasswordHasher } from '../src/infrastructure/auth/argon2-hasher.js';
 import { JwtTokenService } from '../src/infrastructure/auth/jwt-token-service.js';
 import { PostgresChatRepository } from '../src/infrastructure/db/chat-repository.js';
@@ -22,11 +23,13 @@ let messages: PostgresChatRepository;
 let asha: { token: string; id: string };
 let ravi: { token: string; id: string };
 let published: MatchMessage[] = [];
+const ai = { ask: vi.fn() };
+const moderator = new Moderator(ai, createLogger('silent'));
 
 function appWith(options: Partial<ChatOptions> = {}) {
   const matches = new PostgresMatchRepository(db.pool);
   const publisher = { publish: (message: MatchMessage) => published.push(message) };
-  const chat = new Chat(matches, messages, publisher, {
+  const chat = new Chat(matches, moderator, messages, publisher, {
     limit: 5,
     windowMs: 10_000,
     history: 50,
@@ -64,6 +67,7 @@ beforeAll(async () => {
 });
 afterAll(() => db.drop());
 beforeEach(async () => {
+  ai.ask.mockReset().mockResolvedValue({ value: { allowed: true }, model: 'm' });
   published = [];
   await db.pool.query('TRUNCATE chat_messages, chat_attempts');
 });
@@ -146,6 +150,27 @@ describe('fan chat', () => {
     const text = `<img src=x onerror=alert(1)>'); DROP TABLE users;--`;
     await send(text).expect(201);
     expect((await history())[0]?.text).toBe(text);
+  });
+
+  it('blocks abuse with 422 and neither saves nor sends it', async () => {
+    const local = await send('you are a chutiya').expect(422);
+    expect(local.body).toMatchObject({ error: { code: 'MESSAGE_BLOCKED' } });
+    expect(ai.ask).not.toHaveBeenCalled();
+
+    ai.ask.mockResolvedValue({ value: { allowed: false }, model: 'm' });
+    await send('People like you should not exist').expect(422);
+    expect(ai.ask).toHaveBeenCalledOnce();
+    expect(published).toEqual([]);
+    expect(await history()).toEqual([]);
+  });
+
+  it('counts blocked messages too, so nobody can keep trying words', async () => {
+    for (let count = 0; count < 5; count += 1) await send('chutiya').expect(422);
+    await send('chutiya').expect(429);
+  });
+
+  it('does not accept an abusive name at sign-up', async () => {
+    await expect(signup('Chutiya')).rejects.toMatchObject({ code: 'NAME_BLOCKED' });
   });
 
   it('returns 404 for an unknown match', async () => {
