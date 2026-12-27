@@ -54,7 +54,7 @@ beforeEach(async () => {
   messages = [];
   judge = makeJudge();
   await db.pool.query(
-    `TRUNCATE predictions, balls, innings;
+    `TRUNCATE predictions, commentary, balls, innings;
      UPDATE matches SET last_seq = 0, current_run = 1;`,
   );
 });

@@ -74,6 +74,7 @@ const BallRow = memo(function BallRow({ ball }: { ball: Ball }) {
         <p className={styles.names}>
           {surname(ball.bowler)} to {surname(ball.striker)}
         </p>
+        <p className={styles.commentary}>{ball.commentary}</p>
       </div>
     </li>
   );

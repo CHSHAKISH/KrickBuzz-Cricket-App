@@ -55,6 +55,13 @@ export function addBall(state: MatchState, ball: Ball): MatchState | null {
   }
 }
 
+/** Replaces the line of one ball. The rest of the match stays as it is. */
+export function amendBall(state: MatchState, seq: number, commentary: string): MatchState {
+  const index = state.balls.findIndex((ball) => ball.seq === seq);
+  const ball = state.balls[index];
+  return ball ? { ...state, balls: state.balls.with(index, { ...ball, commentary }) } : state;
+}
+
 export function teamOf(state: Pick<MatchState, 'teams'>, id: string): Team {
   const team = state.teams.find((candidate) => candidate.id === id) ?? state.teams[0];
   return { id: team.id, name: team.name, shortName: team.shortName };

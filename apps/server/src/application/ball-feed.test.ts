@@ -25,6 +25,7 @@ function record(seq: number): BallRecord {
     scoreWickets: 0,
     scoreLegalBalls: 1,
     target: null,
+    liveLine: null,
     at: new Date(0),
   };
 }
@@ -166,6 +167,22 @@ describe('joining', () => {
 
     expect(fan.info).toEqual({ lastSeq: 5, gap: true });
     expect(fan.seqs).toEqual([6]);
+  });
+
+  it('replays the better line once a ball has one', async () => {
+    await start(20);
+    feed.amend({ type: 'commentary', matchId: 'demo', seq: 19, text: 'What a moment!' });
+    feed.amend({ type: 'commentary', matchId: 'demo', seq: 3, text: 'Long forgotten.' });
+    const lines: string[] = [];
+    const fan = new Fan();
+    fan.replay = (balls) => {
+      lines.push(...balls.map(({ commentary }) => commentary));
+      return Promise.resolve();
+    };
+    await feed.join(17, fan);
+
+    expect(lines).toHaveLength(3);
+    expect(lines[1]).toBe('What a moment!');
   });
 
   it('stops replaying to a fan who has left', async () => {

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { AuthService } from './application/auth/auth-service.js';
 import { syncAdmin } from './application/auth/sync-admin.js';
 import { BallFeed } from './application/ball-feed.js';
+import { Commentator } from './application/commentator.js';
 import { MatchEngine } from './application/match-engine.js';
 import { MatchQueries } from './application/match-queries.js';
 import type { MessageBus } from './application/ports.js';
@@ -16,9 +17,12 @@ import { Simulator } from './application/simulator.js';
 import { loadEnv } from './config/env.js';
 import { Argon2PasswordHasher } from './infrastructure/auth/argon2-hasher.js';
 import { JwtTokenService } from './infrastructure/auth/jwt-token-service.js';
+import { createAi } from './infrastructure/ai/create-ai.js';
 import { InMemoryMessageBus } from './infrastructure/bus/in-memory-bus.js';
 import { RedisMessageBus } from './infrastructure/bus/redis-bus.js';
+import { PostgresAiBudget } from './infrastructure/db/ai-budget-repository.js';
 import { PostgresBallRepository } from './infrastructure/db/ball-repository.js';
+import { PostgresCommentaryRepository } from './infrastructure/db/commentary-repository.js';
 import { PostgresSimulatorLease } from './infrastructure/db/lease-repository.js';
 import { PostgresMatchRepository } from './infrastructure/db/match-repository.js';
 import { migrate } from './infrastructure/db/migrate.js';
@@ -81,8 +85,23 @@ if (env.ADMIN_EMAIL !== undefined && env.ADMIN_PASSWORD !== undefined) {
   });
 }
 const bus = createBus();
+const ai = createAi(env, new PostgresAiBudget(pool), logger);
+const commentator = new Commentator(
+  ai,
+  new PostgresCommentaryRepository(pool),
+  bus,
+  () => hub.size,
+  logger,
+  { wicketGapMs: 60_000, sixGapMs: 4 * 60_000 },
+);
 const engine = new MatchEngine(DEMO_MATCH_ID, {
-  publisher: bus,
+  // Only the server that bowls the ball writes about it, so no call is made twice.
+  publisher: {
+    publish: (message) => {
+      bus.publish(message);
+      if (message.type === 'ball') commentator.onBall(message);
+    },
+  },
   matches,
   balls,
   random: secureRandom,
@@ -169,6 +188,7 @@ bus.subscribe((message) => {
     feed.receive(message);
     judge.onBall(message);
   } else {
+    if (message.type === 'commentary') feed.amend(message);
     hub.broadcast(message);
   }
 });

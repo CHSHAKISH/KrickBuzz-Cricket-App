@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { PostgresBallRepository } from '../src/infrastructure/db/ball-repository.js';
+import { PostgresCommentaryRepository } from '../src/infrastructure/db/commentary-repository.js';
 import { PostgresSimulatorLease } from '../src/infrastructure/db/lease-repository.js';
 import { PostgresMatchRepository } from '../src/infrastructure/db/match-repository.js';
 import { migrate } from '../src/infrastructure/db/migrate.js';
@@ -21,7 +22,7 @@ beforeAll(async () => {
 afterAll(() => db.drop());
 beforeEach(async () => {
   await db.pool.query(
-    `TRUNCATE balls, innings, simulator_lease;
+    `TRUNCATE commentary, balls, innings, simulator_lease;
      UPDATE matches SET last_seq = 0, current_run = 1;`,
   );
 });
@@ -67,7 +68,7 @@ describe('saving balls', () => {
     });
     const saved = await balls.append({ ...expected, battingTeam, bowlingTeam, end }, 0);
 
-    expect(await balls.listSince('demo', 0)).toEqual([{ ...expected, ...saved }]);
+    expect(await balls.listSince('demo', 0)).toEqual([{ ...expected, ...saved, liveLine: null }]);
   });
 
   it('saves nothing at all when the expected number is out of date', async () => {
@@ -110,6 +111,26 @@ describe('reading and cleaning up balls', () => {
     expect(await balls.deleteOldRuns(2)).toBe(2);
     expect((await balls.listSince('demo', 0)).map(({ seq }) => seq)).toEqual([3, 4, 5, 6]);
     expect((await balls.append(newBall({ run: 3 }), 6))?.seq).toBe(7);
+  });
+});
+
+describe('live commentary', () => {
+  it('keeps one line per ball, returns it with the ball, and goes when the ball goes', async () => {
+    const commentary = new PostgresCommentaryRepository(db.pool);
+    await balls.append(newBall(), 0);
+    await balls.append(newBall({ run: 9 }), 1);
+    const line = { matchId: 'demo', seq: 1, text: 'What a hit from A1!', model: 'm' };
+
+    expect(await commentary.save(line)).toBe(true);
+    expect(await commentary.save({ ...line, text: 'Too late.' })).toBe(false);
+    expect((await balls.listSince('demo', 0)).map((ball) => ball.liveLine)).toEqual([
+      'What a hit from A1!',
+      null,
+    ]);
+
+    expect(await balls.deleteOldRuns(2)).toBe(1);
+    const { rows } = await db.pool.query('SELECT seq FROM commentary');
+    expect(rows).toEqual([]);
   });
 });
 

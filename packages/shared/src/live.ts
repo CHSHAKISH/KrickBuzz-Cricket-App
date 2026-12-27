@@ -21,18 +21,29 @@ export const welcomeSchema = z.object({
   serverTime: z.iso.datetime(),
 });
 
+/** A better line for a ball that was already sent. Use it in place of the `commentary` of that ball. */
+export const commentaryMessageSchema = z.object({
+  type: z.literal('commentary'),
+  matchId: z.string(),
+  seq: z.number().int().positive(),
+  text: z.string(),
+});
+
 /** What servers tell each other, and what every fan of a match receives. */
 export const matchMessageSchema = z.discriminatedUnion('type', [
   ballSchema,
   leaderboardMessageSchema,
+  commentaryMessageSchema,
 ]);
 
 export const liveMessageSchema = z.discriminatedUnion('type', [
   welcomeSchema,
   ballSchema,
   leaderboardMessageSchema,
+  commentaryMessageSchema,
 ]);
 
 export type Welcome = z.infer<typeof welcomeSchema>;
+export type CommentaryMessage = z.infer<typeof commentaryMessageSchema>;
 export type MatchMessage = z.infer<typeof matchMessageSchema>;
 export type LiveMessage = z.infer<typeof liveMessageSchema>;

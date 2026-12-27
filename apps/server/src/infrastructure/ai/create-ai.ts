@@ -24,7 +24,8 @@ export function createAi(
       {
         model: new GroqModel('openai/gpt-oss-120b', groq, brief),
         perMinute: 9,
-        perDay: { ask: 60, summary: 20, moderation: 10 },
+        // The best writer of the three, so it gets the live commentary.
+        perDay: { commentary: 45, ask: 30, summary: 15 },
       },
       {
         model: new GroqModel('qwen/qwen3.8-27b', groq),
@@ -34,7 +35,7 @@ export function createAi(
       {
         model: new GroqModel('openai/gpt-oss-20b', groq, brief),
         perMinute: 9,
-        perDay: { commentary: 60, moderation: 20, ask: 10 },
+        perDay: { ask: 40, moderation: 25, summary: 15, commentary: 10 },
       },
     );
   }

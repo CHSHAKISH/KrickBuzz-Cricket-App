@@ -81,6 +81,7 @@ export function makeBall(seq: number, matchId = 'demo'): Ball {
     extra: null,
     wicket: null,
     score: { runs: 1, wickets: 0, legalBalls: 1, overs: '0.1', runRate: 6, target: null },
+    commentary: 'C to A.',
     at: '2026-12-26T10:00:00.000Z',
   };
 }

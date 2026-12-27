@@ -1,7 +1,7 @@
 import type { Ball, CurrentRun, LeaderboardMessage, LiveMessage } from '@krikbuzz/shared';
 import { api, ApiError } from '../api/client.js';
 import { LiveConnection, type ConnectionStatus } from './live-connection.js';
-import { addBall, fromCurrentRun, type MatchState } from './match-state.js';
+import { addBall, amendBall, fromCurrentRun, type MatchState } from './match-state.js';
 
 export interface MatchSnapshot {
   /** Null until the match has loaded for the first time. */
@@ -113,6 +113,11 @@ export class MatchStore {
         this.waiting.push(message);
         if (!this.loading) this.addWaiting();
         break;
+      case 'commentary': {
+        const { match } = this.snapshot;
+        if (match) this.update({ match: amendBall(match, message.seq, message.text) });
+        break;
+      }
       case 'leaderboard':
         this.update({ overResult: message });
         break;

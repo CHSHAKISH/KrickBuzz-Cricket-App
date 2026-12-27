@@ -29,6 +29,7 @@ interface BallRow {
   score_wickets: number;
   score_legal_balls: number;
   target: number | null;
+  live_line: string | null;
   created_at: Date;
 }
 
@@ -65,9 +66,10 @@ const APPEND_BALL = {
 };
 
 const SELECT_BALLS = `
-  SELECT b.*, i.target
+  SELECT b.*, i.target, c.text AS live_line
   FROM balls b
-  JOIN innings i ON i.match_id = b.match_id AND i.run = b.run AND i.innings = b.innings`;
+  JOIN innings i ON i.match_id = b.match_id AND i.run = b.run AND i.innings = b.innings
+  LEFT JOIN commentary c ON c.match_id = b.match_id AND c.seq = b.seq`;
 
 function toBall(row: BallRow): BallRecord {
   return {
@@ -93,6 +95,7 @@ function toBall(row: BallRow): BallRecord {
     scoreWickets: row.score_wickets,
     scoreLegalBalls: row.score_legal_balls,
     target: row.target,
+    liveLine: row.live_line,
     at: row.created_at,
   };
 }

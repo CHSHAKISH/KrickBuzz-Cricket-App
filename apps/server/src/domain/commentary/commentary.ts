@@ -9,19 +9,31 @@ const STEP = 7;
 
 const surname = (name: string): string => name.split(' ').at(-1) ?? name;
 
+function fill(line: string, { striker, bowler, wicket }: Facts): string {
+  return line
+    .replaceAll('{batter}', surname(wicket?.player ?? striker))
+    .replaceAll('{bowler}', surname(bowler))
+    .replaceAll('{fielder}', surname(wicket?.fielder ?? 'the fielder'));
+}
+
+/** Lines for the same situation, starting `offset` places after the one this ball gets. */
+function pick(ball: Facts, offset: number): string | undefined {
+  const situation = situationOf(ball);
+  if (situation === null) return undefined;
+  const lines = LINES[situation];
+  const line = lines[(ball.seq * STEP + offset) % lines.length];
+  return line && fill(line, ball);
+}
+
 /**
  * The line for a ball, from the lines the AI wrote in advance. It depends on nothing but
  * the ball, so it takes no time, every server picks the same one, and replays repeat it.
  */
 export function lineFor(ball: Facts): string {
-  const situation = situationOf(ball);
-  const lines = situation === null ? [] : LINES[situation];
-  const line = lines[(ball.seq * STEP) % lines.length];
-  const batter = surname(ball.wicket?.player ?? ball.striker);
-  const bowler = surname(ball.bowler);
-  if (line === undefined) return `${bowler} to ${batter}.`;
-  return line
-    .replaceAll('{batter}', batter)
-    .replaceAll('{bowler}', bowler)
-    .replaceAll('{fielder}', surname(ball.wicket?.fielder ?? 'the fielder'));
+  return pick(ball, 0) ?? `${surname(ball.bowler)} to ${surname(ball.striker)}.`;
+}
+
+/** Shows the AI how a good line about this ball sounds. */
+export function examplesFor(ball: Facts): string[] {
+  return [1, 2, 3].flatMap((offset) => pick(ball, offset) ?? []);
 }

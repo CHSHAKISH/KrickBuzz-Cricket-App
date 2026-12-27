@@ -49,6 +49,10 @@
   font-size: 14px;
 }
 
+.commentary {
+  margin-top: 2px;
+}
+
 .outcome {
   font-weight: 500;
 }

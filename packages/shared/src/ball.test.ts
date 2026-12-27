@@ -18,6 +18,7 @@ const wide: Ball = {
   extra: { kind: 'wide', runs: 1 },
   wicket: null,
   score: { runs: 52, wickets: 1, legalBalls: 38, overs: '6.2', runRate: 8.21, target: null },
+  commentary: 'C strays, and it is called wide.',
   at: '2026-12-26T10:00:00.000Z',
 };
 

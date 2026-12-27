@@ -67,6 +67,7 @@ export class FakeMatch {
       extra: delivery.extra,
       wicket: wicket && { kind: wicket.kind, player: current.striker, fielder: wicket.fielder },
       score: toScore(state.runs, state.wickets, state.legalBalls, state.target),
+      commentary: `Line for ball ${this.seq}.`,
       at: new Date(1_800_000_000_000 + this.seq * 2_300).toISOString(),
     };
     this.all.push(message);

@@ -19,10 +19,12 @@ export interface BallRecord {
   scoreWickets: number;
   scoreLegalBalls: number;
   target: number | null;
+  /** What the AI wrote live for this ball, if anything. */
+  liveLine: string | null;
   at: Date;
 }
 
-export interface NewBall extends Omit<BallRecord, 'seq' | 'at'> {
+export interface NewBall extends Omit<BallRecord, 'seq' | 'at' | 'liveLine'> {
   battingTeam: string;
   bowlingTeam: string;
   end: InningsEnd | null;
@@ -66,6 +68,18 @@ export interface BallWriter {
    * because someone else has added a ball.
    */
   append(ball: NewBall, expectedLastSeq: number): Promise<{ seq: number; at: Date } | null>;
+}
+
+export interface LiveLine {
+  matchId: string;
+  seq: number;
+  text: string;
+  model: string;
+}
+
+export interface CommentaryWriter {
+  /** False if this ball already has a live line. */
+  save(line: LiveLine): Promise<boolean>;
 }
 
 export interface BallPruner {

@@ -59,7 +59,7 @@ export class MatchEngine {
       const saved = await this.deps.balls.append(ball, position.lastSeq);
       if (saved) {
         this.position = { ...next, lastSeq: saved.seq };
-        const record: BallRecord = { ...ball, ...saved };
+        const record: BallRecord = { ...ball, ...saved, liveLine: null };
         const message = toBallMessage(record);
         // Only after saving, so a ball that fans have seen can always be replayed.
         this.deps.publisher.publish(message);

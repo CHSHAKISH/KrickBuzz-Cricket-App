@@ -189,6 +189,21 @@ describe('MatchStore', () => {
     expectEverything();
   });
 
+  it('puts a better line in the right ball, and ignores one for a ball it does not have', () => {
+    answer();
+    FakeSocket.last.send({ type: 'commentary', matchId: 'demo', seq: 3, text: 'What a moment!' });
+    FakeSocket.last.send({ type: 'commentary', matchId: 'demo', seq: 99, text: 'Nowhere.' });
+
+    const lines = store.getSnapshot().match?.balls.map(({ commentary }) => commentary);
+    expect(lines).toEqual([
+      'Line for ball 1.',
+      'Line for ball 2.',
+      'What a moment!',
+      'Line for ball 4.',
+      'Line for ball 5.',
+    ]);
+  });
+
   it('ignores messages it does not know or cannot read', () => {
     answer();
     FakeSocket.last.send({ type: 'something-new' });

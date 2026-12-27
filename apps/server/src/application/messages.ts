@@ -1,12 +1,13 @@
 import type { Ball, InningsSummary, MatchSummary, Team } from '@krikbuzz/shared';
 import { isLegal, matchResult, totalRuns, toScore } from '@krikbuzz/shared/cricket';
+import { lineFor } from '../domain/commentary/commentary.js';
 import { squadById } from '../domain/teams.js';
 import type { BallRecord, InningsRecord, MatchRecord } from './ports.js';
 
 /** The one place that turns a saved ball into the public message, for both live and replay. */
 export function toBallMessage(record: BallRecord): Ball {
   const { wicket } = record;
-  return {
+  const ball: Omit<Ball, 'commentary'> = {
     type: 'ball',
     matchId: record.matchId,
     seq: record.seq,
@@ -29,6 +30,7 @@ export function toBallMessage(record: BallRecord): Ball {
     score: toScore(record.scoreRuns, record.scoreWickets, record.scoreLegalBalls, record.target),
     at: record.at.toISOString(),
   };
+  return { ...ball, commentary: record.liveLine ?? lineFor(ball) };
 }
 
 export function toTeam(id: string): Team {

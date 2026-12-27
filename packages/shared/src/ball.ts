@@ -46,6 +46,8 @@ export const ballSchema = z.object({
     })
     .nullable(),
   score: scoreSchema,
+  /** One line about this ball, written by AI and checked against the facts of the ball. */
+  commentary: z.string(),
   at: z.iso.datetime(),
 });
 

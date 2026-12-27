@@ -1,4 +1,4 @@
-import type { Ball } from '@krikbuzz/shared';
+import type { Ball, CommentaryMessage } from '@krikbuzz/shared';
 import { toBallMessage } from './messages.js';
 import type { BallReader, Log, MatchReader } from './ports.js';
 
@@ -69,6 +69,13 @@ export class BallFeed {
     if (ball.seq <= this.last) return;
     if (ball.seq === this.last + 1 && !this.catchingUp) this.emit(ball);
     else void this.catchUp();
+  }
+
+  /** Puts a better line in a recent ball, for fans who receive that ball later. */
+  amend({ seq, text }: CommentaryMessage): void {
+    const index = this.recent.findIndex((ball) => ball.seq === seq);
+    const ball = this.recent[index];
+    if (ball) this.recent[index] = { ...ball, commentary: text };
   }
 
   /**
