@@ -1,16 +1,21 @@
 # Two servers behind a load balancer, sharing balls through Redis:
 #   docker compose -f docker-compose.yml -f docker-compose.scale.yml up -d --build --wait
-# Then open http://localhost:8080/api/matches
+# Then open http://localhost:8080
 
 x-api: &api
   build: .
   image: krikbuzz-live
   environment:
-    NODE_ENV: development
+    NODE_ENV: production
+    LOG_LEVEL: info
     TRUSTED_PROXIES: '1'
     DATABASE_URL: postgres://krikbuzz:krikbuzz_local@postgres:5432/krikbuzz
+    DATABASE_SSL: 'off'
     REDIS_URL: redis://redis:6379
-    JWT_SECRET: dev-only-secret-that-is-not-used-on-any-real-server
+    # These work only on this machine. The ports are not reachable from outside.
+    JWT_SECRET: local-two-server-setup-that-is-not-a-real-server
+    ADMIN_EMAIL: admin@two-servers.local
+    ADMIN_PASSWORD: local-two-server-admin
   depends_on:
     postgres: { condition: service_healthy }
     redis: { condition: service_healthy }

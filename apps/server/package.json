@@ -12,6 +12,7 @@
     "eval-ask": "tsx --conditions=@krikbuzz/source --env-file=../../.env tools/eval-ask.ts",
     "eval-moderation": "tsx --conditions=@krikbuzz/source --env-file=../../.env tools/eval-moderation.ts",
     "generate-commentary": "tsx --conditions=@krikbuzz/source --env-file=../../.env tools/generate-commentary.ts",
+    "test:contract": "vitest run --config vitest.contract.config.ts",
     "load-test": "tsx --conditions=@krikbuzz/source tools/load-test.ts"
   },
   "dependencies": {
