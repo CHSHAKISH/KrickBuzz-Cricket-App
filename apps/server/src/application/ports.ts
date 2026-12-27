@@ -1,5 +1,5 @@
-import type { Ball, InningsNumber } from '@krikbuzz/shared';
-import type { Extra, InningsEnd, Wicket } from '@krikbuzz/shared/cricket';
+import type { Ball, InningsNumber, LeaderboardEntry, Prediction } from '@krikbuzz/shared';
+import type { Bucket, Extra, InningsEnd, Wicket } from '@krikbuzz/shared/cricket';
 
 /** A saved ball. `score*` is the innings total straight after it. */
 export interface BallRecord {
@@ -77,6 +77,62 @@ export interface SimulatorLease {
   /** Takes or renews the right to produce balls. False if another process holds it. */
   acquire(matchId: string, holder: string, ttlMs: number): Promise<boolean>;
   release(matchId: string, holder: string): Promise<void>;
+}
+
+export interface NewPrediction {
+  matchId: string;
+  userId: string;
+  /** The current run if undefined. */
+  run: number | undefined;
+  innings: InningsNumber;
+  over: number;
+  bucket: Bucket;
+}
+
+export interface PredictionWriter {
+  /**
+   * Saves the prediction unless its over has started or the fan already has one for it.
+   * Balls being saved at the same moment are taken into account.
+   */
+  place(
+    prediction: NewPrediction,
+  ): Promise<
+    | { outcome: 'placed'; run: number }
+    | { outcome: 'locked' | 'duplicate' | 'too_early' | 'match_not_found' }
+  >;
+}
+
+export interface PredictionReader {
+  /** This fan's predictions from `fromRun` on, newest over first. */
+  listOf(matchId: string, userId: string, fromRun: number): Promise<Prediction[]>;
+  /** The best fans over every run, or over one. */
+  top(matchId: string, run: number | null, limit: number): Promise<LeaderboardEntry[]>;
+  /** This fan's overall place; null if they never predicted. */
+  standingOf(matchId: string, userId: string): Promise<LeaderboardEntry | null>;
+}
+
+export interface FinishedOver {
+  run: number;
+  innings: InningsNumber;
+  over: number;
+  /** Null if the innings ended before this over was bowled. */
+  runs: number | null;
+}
+
+export interface PredictionScorer {
+  /** Overs that are over but still have unscored predictions, oldest first. */
+  listUnscored(matchId: string): Promise<FinishedOver[]>;
+  /**
+   * Gives the open predictions for this over their points and returns how many there
+   * were. A second call finds none, so points can never be given twice.
+   */
+  score(
+    matchId: string,
+    over: FinishedOver,
+    points: Readonly<Record<Bucket, number>>,
+  ): Promise<number>;
+  /** Closes the open predictions for an over that was never bowled. */
+  cancel(matchId: string, over: FinishedOver): Promise<void>;
 }
 
 export interface Log {

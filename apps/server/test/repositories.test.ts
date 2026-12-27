@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { NewBall } from '../src/application/ports.js';
 import { PostgresBallRepository } from '../src/infrastructure/db/ball-repository.js';
 import { PostgresSimulatorLease } from '../src/infrastructure/db/lease-repository.js';
 import { PostgresMatchRepository } from '../src/infrastructure/db/match-repository.js';
 import { migrate } from '../src/infrastructure/db/migrate.js';
+import { newBall } from './balls.js';
 import { createTestDatabase, type TestDatabase } from './database.js';
 
 let db: TestDatabase;
@@ -24,28 +24,6 @@ beforeEach(async () => {
     `TRUNCATE balls, innings, simulator_lease;
      UPDATE matches SET last_seq = 0, current_run = 1;`,
   );
-});
-
-const newBall = (change: Partial<NewBall> = {}): NewBall => ({
-  matchId: 'demo',
-  run: 1,
-  innings: 1,
-  over: 1,
-  ball: 1,
-  striker: 'A1',
-  nonStriker: 'A2',
-  bowler: 'B1',
-  batRuns: 4,
-  extra: null,
-  wicket: null,
-  scoreRuns: 4,
-  scoreWickets: 0,
-  scoreLegalBalls: 1,
-  target: null,
-  battingTeam: 'a',
-  bowlingTeam: 'b',
-  end: null,
-  ...change,
 });
 
 describe('saving balls', () => {

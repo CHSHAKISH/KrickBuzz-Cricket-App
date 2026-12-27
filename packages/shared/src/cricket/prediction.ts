@@ -12,11 +12,13 @@ export function bucketOf(runs: number): Bucket {
   return runs <= 10 ? '6-10' : '11+';
 }
 
-/** 10 for the right bucket, 3 for a neighbouring one. */
+export const EXACT_POINTS = 10;
+export const NEIGHBOUR_POINTS = 3;
+
 export function pointsFor(predicted: Bucket, actual: Bucket): number {
   const distance = Math.abs(BUCKETS.indexOf(predicted) - BUCKETS.indexOf(actual));
-  if (distance === 0) return 10;
-  return distance === 1 ? 3 : 0;
+  if (distance === 0) return EXACT_POINTS;
+  return distance === 1 ? NEIGHBOUR_POINTS : 0;
 }
 
 /** True for the last ball of an over, including an over cut short by the end of the innings. */

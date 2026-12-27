@@ -7,6 +7,7 @@ import { BallFeed } from './application/ball-feed.js';
 import { MatchEngine } from './application/match-engine.js';
 import { MatchQueries } from './application/match-queries.js';
 import type { MessageBus } from './application/ports.js';
+import { Predictions } from './application/predictions.js';
 import { RateLimiter } from './application/rate-limiter.js';
 import { RetentionJob } from './application/retention-job.js';
 import { SimulateBalls } from './application/simulate-balls.js';
@@ -21,6 +22,7 @@ import { PostgresSimulatorLease } from './infrastructure/db/lease-repository.js'
 import { PostgresMatchRepository } from './infrastructure/db/match-repository.js';
 import { migrate } from './infrastructure/db/migrate.js';
 import { createPool } from './infrastructure/db/pool.js';
+import { PostgresPredictionRepository } from './infrastructure/db/prediction-repository.js';
 import { PostgresUserRepository } from './infrastructure/db/user-repository.js';
 import { createLogger } from './infrastructure/logger.js';
 import { ShutdownManager } from './infrastructure/shutdown.js';
@@ -28,6 +30,7 @@ import { createApp } from './interfaces/http/app.js';
 import { authRouter } from './interfaces/http/auth.js';
 import { healthRouter } from './interfaces/http/health.js';
 import { matchesRouter } from './interfaces/http/matches.js';
+import { predictionsRouter } from './interfaces/http/predictions.js';
 import { simulateRouter } from './interfaces/http/simulate.js';
 import { webApp } from './interfaces/http/web-app.js';
 import { LiveHub } from './interfaces/ws/live-hub.js';
@@ -66,6 +69,7 @@ logger.info({ applied }, 'database is up to date');
 
 const matches = new PostgresMatchRepository(pool);
 const balls = new PostgresBallRepository(pool);
+const predictions = new PostgresPredictionRepository(pool);
 const users = new PostgresUserRepository(pool);
 const passwords = new Argon2PasswordHasher();
 const auth = new AuthService(users, passwords, new JwtTokenService(env.JWT_SECRET));
@@ -109,6 +113,11 @@ const app = createApp({
       failedLogins: new RateLimiter({ limit: 10, windowMs: 5 * 60_000 }),
     }),
     matchesRouter(new MatchQueries(matches, balls)),
+    predictionsRouter(
+      auth,
+      new Predictions(matches, predictions),
+      new RateLimiter({ limit: 30, windowMs: 60_000 }),
+    ),
     simulateRouter(auth, new SimulateBalls(new Map([[DEMO_MATCH_ID, engine]]))),
   ],
 });
