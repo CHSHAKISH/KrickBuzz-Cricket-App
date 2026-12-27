@@ -19,6 +19,8 @@
     "format:check": "prettier --check .",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "vitest run",
+    "test:contract": "npm run test:contract --workspace @krikbuzz/server",
+    "test:e2e": "npm run test:e2e --workspace @krikbuzz/web --",
     "test:watch": "vitest",
     "start": "npm run start --workspace @krikbuzz/server",
     "load-test": "npm run load-test --workspace @krikbuzz/server --"

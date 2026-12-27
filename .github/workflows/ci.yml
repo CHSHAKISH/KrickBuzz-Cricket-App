@@ -64,9 +64,9 @@ jobs:
       - run: npm test
 
   two-servers:
-    name: two servers, 50 fans
+    name: two servers, 50 fans, contract, browser
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -77,7 +77,15 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: docker compose -f docker-compose.yml -f docker-compose.scale.yml up -d --build --wait
+      # One after the other, because the first measures time.
       - run: npm run load-test -- --url http://localhost:8080 --seconds 24
+      - run: npm run test:contract
+        env:
+          CONTRACT_URL: http://localhost:8080
+          # The accounts of docker-compose.scale.yml, which exist only on this machine.
+          CONTRACT_ADMIN_EMAIL: admin@two-servers.local
+          CONTRACT_ADMIN_PASSWORD: local-two-server-admin
+      - run: npm run test:e2e
       - name: Show server logs
         if: failure()
         run: docker compose -f docker-compose.yml -f docker-compose.scale.yml logs --tail 100
