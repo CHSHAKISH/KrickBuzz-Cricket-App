@@ -5,6 +5,7 @@ import { AskMatch } from './application/ask-match.js';
 import { AuthService } from './application/auth/auth-service.js';
 import { syncAdmin } from './application/auth/sync-admin.js';
 import { BallFeed } from './application/ball-feed.js';
+import { Chat } from './application/chat.js';
 import { Commentator } from './application/commentator.js';
 import { MatchEngine } from './application/match-engine.js';
 import { MatchQueries } from './application/match-queries.js';
@@ -23,6 +24,7 @@ import { InMemoryMessageBus } from './infrastructure/bus/in-memory-bus.js';
 import { RedisMessageBus } from './infrastructure/bus/redis-bus.js';
 import { PostgresAiBudget } from './infrastructure/db/ai-budget-repository.js';
 import { PostgresBallRepository } from './infrastructure/db/ball-repository.js';
+import { PostgresChatRepository } from './infrastructure/db/chat-repository.js';
 import { PostgresCommentaryRepository } from './infrastructure/db/commentary-repository.js';
 import { PostgresSimulatorLease } from './infrastructure/db/lease-repository.js';
 import { PostgresMatchRepository } from './infrastructure/db/match-repository.js';
@@ -35,6 +37,7 @@ import { ShutdownManager } from './infrastructure/shutdown.js';
 import { createApp } from './interfaces/http/app.js';
 import { askRouter } from './interfaces/http/ask.js';
 import { authRouter } from './interfaces/http/auth.js';
+import { chatRouter } from './interfaces/http/chat.js';
 import { healthRouter } from './interfaces/http/health.js';
 import { matchesRouter } from './interfaces/http/matches.js';
 import { predictionsRouter } from './interfaces/http/predictions.js';
@@ -77,6 +80,7 @@ logger.info({ applied }, 'database is up to date');
 const matches = new PostgresMatchRepository(pool);
 const balls = new PostgresBallRepository(pool);
 const predictions = new PostgresPredictionRepository(pool);
+const messages = new PostgresChatRepository(pool);
 const users = new PostgresUserRepository(pool);
 const passwords = new Argon2PasswordHasher();
 const auth = new AuthService(users, passwords, new JwtTokenService(env.JWT_SECRET));
@@ -120,7 +124,11 @@ const simulator = new Simulator(engine, new PostgresSimulatorLease(pool), logger
 });
 shutdown.register('simulator', () => simulator.stop());
 
-const retention = new RetentionJob(balls, logger, { keepRuns: 12, everyMs: 10 * 60_000 });
+const retention = new RetentionJob(balls, messages, logger, {
+  keepRuns: 12,
+  keepMessages: 1_000,
+  everyMs: 10 * 60_000,
+});
 shutdown.register('retention job', () => retention.stop());
 
 const queries = new MatchQueries(matches, balls);
@@ -141,6 +149,11 @@ const app = createApp({
       auth,
       new Predictions(matches, predictions),
       new RateLimiter({ limit: 30, windowMs: 60_000 }),
+    ),
+    chatRouter(
+      auth,
+      // The limit of the brief: 5 messages in 10 seconds.
+      new Chat(matches, messages, bus, { limit: 5, windowMs: 10_000, history: 50 }),
     ),
     simulateRouter(auth, new SimulateBalls(new Map([[DEMO_MATCH_ID, engine]]))),
   ],

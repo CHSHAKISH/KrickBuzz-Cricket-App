@@ -1,4 +1,10 @@
-import type { InningsNumber, LeaderboardEntry, MatchMessage, Prediction } from '@krikbuzz/shared';
+import type {
+  InningsNumber,
+  LeaderboardEntry,
+  MatchMessage,
+  Prediction,
+  ChatMessage,
+} from '@krikbuzz/shared';
 import type { Bucket, Extra, InningsEnd, Wicket } from '@krikbuzz/shared/cricket';
 
 /** A saved ball. `score*` is the innings total straight after it. */
@@ -85,6 +91,22 @@ export interface CommentaryWriter {
 export interface BallPruner {
   /** Deletes balls from all but the newest `keepRuns` runs of each match. */
   deleteOldRuns(keepRuns: number): Promise<number>;
+}
+
+export interface ChatRepository {
+  /**
+   * Counts one attempt to send. Returns 0 if it is allowed, or else how many milliseconds
+   * the fan must wait. Exact even when attempts reach several servers at once.
+   */
+  countAttempt(userId: string, limit: number, windowMs: number): Promise<number>;
+  save(matchId: string, userId: string, text: string): Promise<{ id: number; at: Date }>;
+  /** The newest messages, oldest first. */
+  newest(matchId: string, limit: number): Promise<ChatMessage[]>;
+}
+
+export interface ChatPruner {
+  /** Deletes all but the newest `keep` messages of each match. */
+  deleteOldMessages(keep: number): Promise<number>;
 }
 
 export interface SimulatorLease {

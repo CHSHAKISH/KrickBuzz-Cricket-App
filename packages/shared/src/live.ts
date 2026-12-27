@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ballSchema } from './ball.js';
+import { chatMessageSchema } from './chat.js';
 import { matchIdSchema } from './match.js';
 import { leaderboardMessageSchema } from './predictions.js';
 
@@ -34,6 +35,7 @@ export const matchMessageSchema = z.discriminatedUnion('type', [
   ballSchema,
   leaderboardMessageSchema,
   commentaryMessageSchema,
+  chatMessageSchema,
 ]);
 
 export const liveMessageSchema = z.discriminatedUnion('type', [
@@ -41,6 +43,7 @@ export const liveMessageSchema = z.discriminatedUnion('type', [
   ballSchema,
   leaderboardMessageSchema,
   commentaryMessageSchema,
+  chatMessageSchema,
 ]);
 
 export type Welcome = z.infer<typeof welcomeSchema>;
