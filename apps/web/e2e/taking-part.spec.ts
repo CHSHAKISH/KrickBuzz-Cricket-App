@@ -51,7 +51,9 @@ test('abuse is not sent, and the fan learns why', async ({ page }) => {
 test('a question gets an answer from the match', async ({ page }) => {
   await openMatch(page, '/ask');
   await page.getByRole('button', { name: 'What is the run rate?' }).click();
-  await expect(page.getByRole('list', { name: /Your questions/ })).toContainText(/\d+\.\d\d/);
+  await expect(page.getByRole('list', { name: /Your questions/ })).toContainText(
+    /\d+(\.\d+)? runs an over/,
+  );
 });
 
 test('the leaderboard has both views', async ({ page }) => {

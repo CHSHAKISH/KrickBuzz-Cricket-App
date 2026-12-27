@@ -35,9 +35,11 @@ describe('health and matches', () => {
 describe('GET /api/matches/:id/balls?since=', () => {
   it('gives every ball after `since`, in order and without holes', async () => {
     const { seq } = await newestBall();
-    const balls = await ballsSince(seq - 30);
-    expect(seqs(balls)).toEqual(countFrom(seq - 29, balls.length));
-    expect(balls.length).toBeGreaterThanOrEqual(30);
+    // A server that has only just started has fewer balls.
+    const since = Math.max(0, seq - 30);
+    const balls = await ballsSince(since);
+    expect(seqs(balls)).toEqual(countFrom(since + 1, balls.length));
+    expect(balls.length).toBeGreaterThanOrEqual(seq - since);
     expect(balls.every(({ type, commentary }) => type === 'ball' && commentary !== '')).toBe(true);
   });
 
@@ -74,13 +76,15 @@ describe('WebSocket /ws?matchId=&since=', () => {
 
   it('gives a fan who comes back every missed ball, in order, before the live ones', async () => {
     const { seq } = await newestBall();
-    const feed = await follow(seq - 25);
+    const since = Math.max(0, seq - 25);
+    const feed = await follow(since);
     await until(() => (feed.balls.at(-1)?.seq ?? 0) >= seq + 2);
-    expect(seqs(feed.balls)).toEqual(countFrom(seq - 24, feed.balls.length));
+    expect(seqs(feed.balls)).toEqual(countFrom(since + 1, feed.balls.length));
 
-    const saved = await ballsSince(seq - 25);
+    const saved = await ballsSince(since);
     const facts = ({ seq: number, runs, score }: Ball) => ({ number, runs, score });
-    expect(feed.balls.slice(0, 25).map(facts)).toEqual(saved.slice(0, 25).map(facts));
+    const missed = seq - since;
+    expect(feed.balls.slice(0, missed).map(facts)).toEqual(saved.slice(0, missed).map(facts));
   });
 });
 

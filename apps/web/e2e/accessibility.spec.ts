@@ -12,7 +12,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.getByRole('heading', { level: 1 }).first().waitFor();
       const { violations } = await new AxeBuilder({ page }).analyze();
       expect(
-        violations.map(({ id, nodes }) => ({ id, where: nodes.map(({ target }) => target) })),
+        violations.map(({ id, nodes }) => ({
+          id,
+          where: nodes.map(({ target, any }) => ({ target, data: any[0]?.data as unknown })),
+        })),
         path,
       ).toEqual([]);
     }
