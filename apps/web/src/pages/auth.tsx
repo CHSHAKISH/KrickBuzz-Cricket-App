@@ -6,6 +6,12 @@ import { useSession } from '../auth/session-context.js';
 import styles from './auth.module.css';
 
 type Mode = 'login' | 'signup';
+
+/** Public on purpose: they are also in the README, so evaluators can get in with one tap. */
+const DEMO_LOGINS = [
+  { label: 'Demo fan', email: 'demo.fan@krikbuzz.live', password: 'KrikbuzzFan2026' }, // gitleaks:allow
+  { label: 'Demo admin', email: 'judge@krikbuzz.live', password: 'KrikbuzzJudge2026' }, // gitleaks:allow
+];
 type FieldName = 'name' | 'email' | 'password';
 type Problems = Partial<Record<FieldName, string>>;
 
@@ -83,6 +89,16 @@ export function AuthPage({ mode }: { mode: Mode }) {
     }
   };
 
+  const fill = (email: string, password: string) => {
+    for (const [name, value] of Object.entries({ email, password })) {
+      const input = form.current?.querySelector<HTMLInputElement>(`[name="${name}"]`);
+      if (input) input.value = value;
+    }
+    setProblems({});
+    setFailure(null);
+    form.current?.querySelector<HTMLButtonElement>('[type="submit"]')?.focus();
+  };
+
   if (session && !busy) {
     return (
       <div className={styles.page}>
@@ -96,6 +112,22 @@ export function AuthPage({ mode }: { mode: Mode }) {
     <div className={styles.page}>
       <h1>{text.title}</h1>
       <p className={styles.intro}>{text.intro}</p>
+      {mode === 'login' && (
+        <div className={styles.demo} role="group" aria-labelledby="demo-title">
+          <p id="demo-title">Just trying it out? Fill in a test account:</p>
+          {DEMO_LOGINS.map(({ label, email, password }) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => {
+                fill(email, password);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       {/* Our own messages are shown, because the browser's differ on every phone. */}
       <form ref={form} className={styles.form} noValidate onSubmit={(event) => void submit(event)}>
         {mode === 'signup' && (

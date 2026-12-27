@@ -36,6 +36,21 @@ afterEach(() => {
 });
 
 describe('sign up and log in', () => {
+  it.each([
+    ['Demo fan', 'demo.fan@krikbuzz.live'],
+    ['Demo admin', 'judge@krikbuzz.live'],
+  ])('fills in the %s account, ready to log in', async (label, email) => {
+    server.mockResolvedValueOnce(Response.json(asha));
+    open('/login');
+    await press(label);
+    expect(server).not.toHaveBeenCalled();
+    await press('Log in');
+
+    const [path, init] = server.mock.calls[0] ?? [];
+    expect(path).toBe('/api/auth/login');
+    expect(JSON.parse(init?.body as string)).toMatchObject({ email });
+  });
+
   it('creates an account, remembers it and returns to the right page', async () => {
     server.mockResolvedValueOnce(Response.json(asha, { status: 201 }));
     open('/signup?next=/scorecard');
