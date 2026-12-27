@@ -5,16 +5,14 @@ import type { Env } from '../../config/env.js';
 import { GeminiModel } from './gemini-model.js';
 import { GroqModel } from './groq-model.js';
 
+type AiKeys = Pick<Env, 'GROQ_API_KEY' | 'GEMINI_API_KEY'>;
+
 /**
  * The free allowances, checked on 27 December 2026: Groq gives 100 calls a day and 10 a
  * minute for each model. Each row adds up to 90 at most, leaving room for a restart at a
  * bad moment. Questions and chat come first, because a fan is waiting for them.
  */
-export function createAi(
-  env: Pick<Env, 'GROQ_API_KEY' | 'GEMINI_API_KEY'>,
-  budget: AiBudget,
-  log: Log,
-): Ai {
+export function modelSetups(env: AiKeys): ModelSetup[] {
   const { GROQ_API_KEY: groq, GEMINI_API_KEY: gemini } = env;
   const models: ModelSetup[] = [];
   if (groq !== undefined) {
@@ -47,5 +45,9 @@ export function createAi(
       perDay: { ask: 8, moderation: 6, summary: 4 },
     });
   }
-  return new Ai(models, budget, log, { attemptMs: 6_000 });
+  return models;
+}
+
+export function createAi(env: AiKeys, budget: AiBudget, log: Log): Ai {
+  return new Ai(modelSetups(env), budget, log, { attemptMs: 6_000 });
 }

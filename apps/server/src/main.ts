@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
+import { AskMatch } from './application/ask-match.js';
 import { AuthService } from './application/auth/auth-service.js';
 import { syncAdmin } from './application/auth/sync-admin.js';
 import { BallFeed } from './application/ball-feed.js';
@@ -32,6 +33,7 @@ import { PostgresUserRepository } from './infrastructure/db/user-repository.js';
 import { createLogger } from './infrastructure/logger.js';
 import { ShutdownManager } from './infrastructure/shutdown.js';
 import { createApp } from './interfaces/http/app.js';
+import { askRouter } from './interfaces/http/ask.js';
 import { authRouter } from './interfaces/http/auth.js';
 import { healthRouter } from './interfaces/http/health.js';
 import { matchesRouter } from './interfaces/http/matches.js';
@@ -121,6 +123,7 @@ shutdown.register('simulator', () => simulator.stop());
 const retention = new RetentionJob(balls, logger, { keepRuns: 12, everyMs: 10 * 60_000 });
 shutdown.register('retention job', () => retention.stop());
 
+const queries = new MatchQueries(matches, balls);
 const app = createApp({
   logger,
   trustedProxies: env.TRUSTED_PROXIES,
@@ -132,7 +135,8 @@ const app = createApp({
       perAddress: new RateLimiter({ limit: 200, windowMs: 5 * 60_000 }),
       failedLogins: new RateLimiter({ limit: 10, windowMs: 5 * 60_000 }),
     }),
-    matchesRouter(new MatchQueries(matches, balls)),
+    matchesRouter(queries),
+    askRouter(new AskMatch(ai, queries, logger), new RateLimiter({ limit: 20, windowMs: 60_000 })),
     predictionsRouter(
       auth,
       new Predictions(matches, predictions),
