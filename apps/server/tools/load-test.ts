@@ -68,7 +68,7 @@ class Fan {
         socket.ping();
         return;
       }
-      this.receive(message, arrived, lastReplayed);
+      if (message.type === 'ball') this.receive(message, arrived, lastReplayed);
     });
     socket.on('pong', () => {
       // The quickest reply gives the most accurate idea of the server's clock.

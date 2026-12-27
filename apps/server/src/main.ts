@@ -7,6 +7,7 @@ import { BallFeed } from './application/ball-feed.js';
 import { MatchEngine } from './application/match-engine.js';
 import { MatchQueries } from './application/match-queries.js';
 import type { MessageBus } from './application/ports.js';
+import { PredictionJudge } from './application/prediction-judge.js';
 import { Predictions } from './application/predictions.js';
 import { RateLimiter } from './application/rate-limiter.js';
 import { RetentionJob } from './application/retention-job.js';
@@ -162,8 +163,14 @@ const hub = new LiveHub(new Map([[DEMO_MATCH_ID, feed]]), logger, {
   heartbeatMs: 25_000,
   maxBufferedBytes: 256 * 1_024,
 });
+const judge = new PredictionJudge(DEMO_MATCH_ID, predictions, bus, logger);
 bus.subscribe((message) => {
-  feed.receive(message);
+  if (message.type === 'ball') {
+    feed.receive(message);
+    judge.onBall(message);
+  } else {
+    hub.broadcast(message);
+  }
 });
 server.on('upgrade', hub.upgrade);
 shutdown.register('live hub', () => hub.close());
@@ -190,6 +197,8 @@ server.once('error', (err) => {
 });
 server.listen(env.PORT, () => {
   logger.info({ port: env.PORT }, 'server listening');
+  // Overs that finished while no server was running.
+  void judge.scoreFinished();
   simulator.start();
   retention.start();
 });

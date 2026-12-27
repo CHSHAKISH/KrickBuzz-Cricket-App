@@ -1,4 +1,5 @@
-import type { MatchMessage, MessageBus } from '../../application/ports.js';
+import type { MatchMessage } from '@krikbuzz/shared';
+import type { MessageBus } from '../../application/ports.js';
 
 /** Delivers messages inside one process. */
 export class InMemoryMessageBus implements MessageBus {

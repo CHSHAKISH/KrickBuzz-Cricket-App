@@ -1,6 +1,12 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { liveMessageSchema, type Ball, type LiveMessage, type Welcome } from '@krikbuzz/shared';
+import {
+  liveMessageSchema,
+  type Ball,
+  type LeaderboardMessage,
+  type LiveMessage,
+  type Welcome,
+} from '@krikbuzz/shared';
 import { WebSocket } from 'ws';
 import type { LiveHub } from '../src/interfaces/ws/live-hub.js';
 
@@ -76,5 +82,18 @@ export function makeBall(seq: number, matchId = 'demo'): Ball {
     wicket: null,
     score: { runs: 1, wickets: 0, legalBalls: 1, overs: '0.1', runRate: 6, target: null },
     at: '2026-12-26T10:00:00.000Z',
+  };
+}
+
+export function makeLeaderboard(matchId = 'demo'): LeaderboardMessage {
+  return {
+    type: 'leaderboard',
+    matchId,
+    run: 1,
+    innings: 1,
+    over: 4,
+    runs: 7,
+    bucket: '6-10',
+    leaderboard: [{ rank: 1, userId: 'u', name: 'Asha', points: 10, scored: 1, correct: 1 }],
   };
 }

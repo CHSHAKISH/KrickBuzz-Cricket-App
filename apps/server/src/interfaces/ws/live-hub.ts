@@ -1,6 +1,6 @@
 import { STATUS_CODES, type IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
-import { liveQuerySchema, type Ball, type Welcome } from '@krikbuzz/shared';
+import { liveQuerySchema, type Ball, type MatchMessage, type Welcome } from '@krikbuzz/shared';
 import { WebSocket, WebSocketServer } from 'ws';
 import type { BallFeed, FeedListener } from '../../application/ball-feed.js';
 import type { Log } from '../../application/ports.js';
@@ -26,6 +26,8 @@ const CLOSE = { goingAway: 1001, policy: 1008, serverError: 1011 } as const;
 
 interface Connection {
   readonly socket: WebSocket;
+  readonly transport: Duplex;
+  readonly matchId: string;
   /** Cleared at each heartbeat and set again by the reply. */
   alive: boolean;
   incoming: number;
@@ -41,8 +43,8 @@ export class LiveHub {
     // It must stay off: `follow` writes frames that are not compressed.
     perMessageDeflate: false,
   });
-  /** Each ball is encoded once, however many fans are watching. */
-  private readonly frames = new WeakMap<Ball, Buffer>();
+  /** Each message is encoded once, however many fans are watching. */
+  private readonly frames = new WeakMap<MatchMessage, Buffer>();
   private readonly connections = new Set<Connection>();
   private readonly perAddress = new Map<string, number>();
   private readonly heartbeat: NodeJS.Timeout;
@@ -95,10 +97,21 @@ export class LiveHub {
     }
     this.server.handleUpgrade(req, socket, head, (ws) => {
       socket.off('error', ignore);
-      this.accept(ws, address);
-      this.follow(ws, socket, feed, matchId, since);
+      const connection = { socket: ws, transport: socket, matchId, alive: true, incoming: 0 };
+      this.accept(connection, address);
+      this.follow(connection, feed, since);
     });
   };
+
+  /**
+   * Sends something other than a ball to every fan of its match. Such messages have no
+   * number and are not replayed: a fan who was away loads the newest state instead.
+   */
+  broadcast(message: Exclude<MatchMessage, Ball>): void {
+    for (const connection of this.connections) {
+      if (connection.matchId === message.matchId) this.send(connection, message);
+    }
+  }
 
   /** Tells every client to reconnect elsewhere, then drops any that do not answer. */
   async close(graceMs = 1_000): Promise<void> {
@@ -121,8 +134,8 @@ export class LiveHub {
     clearTimeout(timer);
   }
 
-  private accept(socket: WebSocket, address: string): void {
-    const connection: Connection = { socket, alive: true, incoming: 0 };
+  private accept(connection: Connection, address: string): void {
+    const { socket } = connection;
     this.connections.add(connection);
     this.perAddress.set(address, (this.perAddress.get(address) ?? 0) + 1);
 
@@ -147,13 +160,8 @@ export class LiveHub {
     });
   }
 
-  private follow(
-    socket: WebSocket,
-    transport: Duplex,
-    feed: BallFeed,
-    matchId: string,
-    since: number | undefined,
-  ): void {
+  private follow(connection: Connection, feed: BallFeed, since: number | undefined): void {
+    const { socket, transport, matchId } = connection;
     const listener: FeedListener = {
       isOpen: () => socket.readyState === WebSocket.OPEN,
       welcome: ({ lastSeq, gap }) => {
@@ -162,14 +170,7 @@ export class LiveHub {
         socket.send(JSON.stringify(welcome));
       },
       live: (ball) => {
-        // A phone on a very poor network cannot keep up, and storing balls for it would
-        // slowly use up our memory. It reconnects with its last `seq` and misses nothing.
-        if (socket.bufferedAmount > this.options.maxBufferedBytes) {
-          this.log.info({ matchId, buffered: socket.bufferedAmount }, 'dropped a slow fan');
-          socket.terminate();
-          return;
-        }
-        if (listener.isOpen()) transport.write(this.frameOf(ball));
+        this.send(connection, ball);
       },
       replay: (balls) =>
         new Promise((resolve) => {
@@ -193,11 +194,22 @@ export class LiveHub {
     });
   }
 
-  private frameOf(ball: Ball): Buffer {
-    let frame = this.frames.get(ball);
+  private send({ socket, transport, matchId }: Connection, message: MatchMessage): void {
+    // A phone on a very poor network cannot keep up, and storing messages for it would
+    // slowly use up our memory. It reconnects with its last `seq` and misses no ball.
+    if (socket.bufferedAmount > this.options.maxBufferedBytes) {
+      this.log.info({ matchId, buffered: socket.bufferedAmount }, 'dropped a slow fan');
+      socket.terminate();
+      return;
+    }
+    if (socket.readyState === WebSocket.OPEN) transport.write(this.frameOf(message));
+  }
+
+  private frameOf(message: MatchMessage): Buffer {
+    let frame = this.frames.get(message);
     if (frame === undefined) {
-      frame = encodeTextFrame(JSON.stringify(ball));
-      this.frames.set(ball, frame);
+      frame = encodeTextFrame(JSON.stringify(message));
+      this.frames.set(message, frame);
     }
     return frame;
   }

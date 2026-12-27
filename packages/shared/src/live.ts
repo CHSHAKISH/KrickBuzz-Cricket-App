@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ballSchema } from './ball.js';
 import { matchIdSchema } from './match.js';
+import { leaderboardMessageSchema } from './predictions.js';
 
 /** The query of `/ws?matchId=<id>&since=<seq>`. */
 export const liveQuerySchema = z.object({
@@ -20,7 +21,18 @@ export const welcomeSchema = z.object({
   serverTime: z.iso.datetime(),
 });
 
-export const liveMessageSchema = z.discriminatedUnion('type', [welcomeSchema, ballSchema]);
+/** What servers tell each other, and what every fan of a match receives. */
+export const matchMessageSchema = z.discriminatedUnion('type', [
+  ballSchema,
+  leaderboardMessageSchema,
+]);
+
+export const liveMessageSchema = z.discriminatedUnion('type', [
+  welcomeSchema,
+  ballSchema,
+  leaderboardMessageSchema,
+]);
 
 export type Welcome = z.infer<typeof welcomeSchema>;
+export type MatchMessage = z.infer<typeof matchMessageSchema>;
 export type LiveMessage = z.infer<typeof liveMessageSchema>;

@@ -1,11 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import type { Ball } from '@krikbuzz/shared';
 import { createClient } from 'redis';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MessageBus } from '../src/application/ports.js';
 import { InMemoryMessageBus } from '../src/infrastructure/bus/in-memory-bus.js';
 import { RedisMessageBus } from '../src/infrastructure/bus/redis-bus.js';
-import { makeBall } from './live-client.js';
+import { makeBall, makeLeaderboard } from './live-client.js';
 import { eventually } from './eventually.js';
 
 const url = process.env.TEST_REDIS_URL ?? 'redis://localhost:6379';
@@ -23,7 +22,9 @@ async function redisBus(channel = `test:${randomUUID()}`, log = silent) {
 }
 function collect(bus: MessageBus) {
   const seqs: number[] = [];
-  const stop = bus.subscribe((ball: Ball) => seqs.push(ball.seq));
+  const stop = bus.subscribe((message) => {
+    if (message.type === 'ball') seqs.push(message.seq);
+  });
   return { seqs, stop };
 }
 afterEach(async () => {
@@ -73,6 +74,18 @@ describe('RedisMessageBus between servers', () => {
         [1, 2],
         [1, 2],
       ]);
+    });
+  });
+
+  it('passes on more than balls', async () => {
+    const channel = `test:${randomUUID()}`;
+    const [a, b] = await Promise.all([redisBus(channel), redisBus(channel)]);
+    const received: unknown[] = [];
+    b.subscribe((message) => received.push(message));
+    a.publish(makeLeaderboard());
+
+    await eventually(() => {
+      expect(received).toEqual([makeLeaderboard()]);
     });
   });
 

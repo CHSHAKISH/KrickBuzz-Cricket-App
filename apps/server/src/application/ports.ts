@@ -1,4 +1,4 @@
-import type { Ball, InningsNumber, LeaderboardEntry, Prediction } from '@krikbuzz/shared';
+import type { InningsNumber, LeaderboardEntry, MatchMessage, Prediction } from '@krikbuzz/shared';
 import type { Bucket, Extra, InningsEnd, Wicket } from '@krikbuzz/shared/cricket';
 
 /** A saved ball. `score*` is the innings total straight after it. */
@@ -140,9 +140,6 @@ export interface Log {
   warn(details: object, message: string): void;
   error(details: object, message: string): void;
 }
-
-/** Something every fan watching a match should receive. */
-export type MatchMessage = Ball;
 
 export interface MessagePublisher {
   /** Never throws and never waits: a delivery problem must not hold up the match. */

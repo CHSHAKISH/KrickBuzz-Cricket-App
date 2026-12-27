@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { BallFeed } from '../src/application/ball-feed.js';
 import type { BallReader, MatchReader } from '../src/application/ports.js';
 import { LiveHub, type LiveHubOptions } from '../src/interfaces/ws/live-hub.js';
-import { listen, LiveClient, makeBall, refusedStatus } from './live-client.js';
+import { listen, LiveClient, makeBall, makeLeaderboard, refusedStatus } from './live-client.js';
 import { eventually } from './eventually.js';
 
 const log = { info: () => undefined, warn: () => undefined, error: () => undefined };
@@ -65,6 +65,20 @@ describe('LiveHub', () => {
     await eventually(() => {
       for (const { seqs } of fans) expect(seqs).toEqual([1, 2]);
       expect(stranger?.balls).toEqual([makeBall(1, 'other')]);
+    });
+  });
+
+  it('sends the leaderboard to the fans of that match only', async () => {
+    await start();
+    const fans = await connect(3);
+    const [stranger] = await connect(1, 'matchId=other');
+
+    hub.broadcast(makeLeaderboard());
+    other.receive(makeBall(1, 'other'));
+
+    await eventually(() => {
+      for (const { messages } of fans) expect(messages.at(-1)).toEqual(makeLeaderboard());
+      expect(stranger?.messages.map(({ type }) => type)).toEqual(['welcome', 'ball']);
     });
   });
 

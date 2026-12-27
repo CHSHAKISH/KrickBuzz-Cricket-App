@@ -38,8 +38,8 @@ beforeAll(async () => {
   // Keeping only 20 in memory makes most replays read the database.
   feed = new BallFeed('demo', matches, balls, log, { keep: 20, silenceMs: 60_000 });
   await feed.start();
-  bus.subscribe((ball) => {
-    feed.receive(ball);
+  bus.subscribe((message) => {
+    if (message.type === 'ball') feed.receive(message);
   });
   hub = new LiveHub(new Map([['demo', feed]]), log, {
     trustedProxies: 0,

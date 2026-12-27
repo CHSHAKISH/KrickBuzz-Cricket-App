@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { ballSchema } from '@krikbuzz/shared';
+import { matchMessageSchema, type MatchMessage } from '@krikbuzz/shared';
 import { createClient } from 'redis';
 import { z } from 'zod';
-import type { Log, MatchMessage, MessageBus } from '../../application/ports.js';
+import type { Log, MessageBus } from '../../application/ports.js';
 import { InMemoryMessageBus } from './in-memory-bus.js';
 
-const envelopeSchema = z.object({ origin: z.string(), message: ballSchema });
+const envelopeSchema = z.object({ origin: z.string(), message: matchMessageSchema });
 
 export interface RedisBusOptions {
   url: string;
