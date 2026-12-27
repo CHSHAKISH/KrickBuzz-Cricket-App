@@ -103,6 +103,7 @@ describe('HTTP app', () => {
     expect(response.headers['content-security-policy']).not.toContain('unsafe-inline');
     expect(response.headers['x-content-type-options']).toBe('nosniff');
     expect(response.headers).toHaveProperty('strict-transport-security');
+    expect(response.headers['permissions-policy']).toContain('microphone=(self), camera=()');
     expect(response.headers).not.toHaveProperty('x-powered-by');
   });
 });
