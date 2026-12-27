@@ -88,6 +88,25 @@ export interface CommentaryWriter {
   save(line: LiveLine): Promise<boolean>;
 }
 
+export interface SavedSummary {
+  matchId: string;
+  run: number;
+  innings: InningsNumber;
+  text: string;
+  /** Always three. */
+  highlights: { title: string; detail: string }[];
+  /** Null while it has only our own words. */
+  model: string | null;
+}
+
+export interface SummaryRepository {
+  /** False if this innings already has one. */
+  add(summary: SavedSummary): Promise<boolean>;
+  /** Puts the AI version in place of our own. False if an AI version is already there. */
+  replace(summary: SavedSummary): Promise<boolean>;
+  newest(matchId: string, limit: number): Promise<SavedSummary[]>;
+}
+
 export interface BallPruner {
   /** Deletes balls from all but the newest `keepRuns` runs of each match. */
   deleteOldRuns(keepRuns: number): Promise<number>;

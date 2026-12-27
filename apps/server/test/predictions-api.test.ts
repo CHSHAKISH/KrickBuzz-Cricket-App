@@ -70,7 +70,7 @@ afterAll(() => db.drop());
 beforeEach(async () => {
   seq = 0;
   await db.pool.query(
-    `TRUNCATE predictions, commentary, balls, innings;
+    `TRUNCATE predictions, commentary, balls, innings CASCADE;
      UPDATE matches SET last_seq = 0, current_run = 1;`,
   );
 });

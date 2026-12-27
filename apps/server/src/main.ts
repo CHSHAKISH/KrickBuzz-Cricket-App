@@ -17,6 +17,7 @@ import { RateLimiter } from './application/rate-limiter.js';
 import { RetentionJob } from './application/retention-job.js';
 import { SimulateBalls } from './application/simulate-balls.js';
 import { Simulator } from './application/simulator.js';
+import { Summaries } from './application/summaries.js';
 import { loadEnv } from './config/env.js';
 import { Argon2PasswordHasher } from './infrastructure/auth/argon2-hasher.js';
 import { JwtTokenService } from './infrastructure/auth/jwt-token-service.js';
@@ -32,6 +33,7 @@ import { PostgresMatchRepository } from './infrastructure/db/match-repository.js
 import { migrate } from './infrastructure/db/migrate.js';
 import { createPool } from './infrastructure/db/pool.js';
 import { PostgresPredictionRepository } from './infrastructure/db/prediction-repository.js';
+import { PostgresSummaryRepository } from './infrastructure/db/summary-repository.js';
 import { PostgresUserRepository } from './infrastructure/db/user-repository.js';
 import { createLogger } from './infrastructure/logger.js';
 import { ShutdownManager } from './infrastructure/shutdown.js';
@@ -43,6 +45,7 @@ import { healthRouter } from './interfaces/http/health.js';
 import { matchesRouter } from './interfaces/http/matches.js';
 import { predictionsRouter } from './interfaces/http/predictions.js';
 import { simulateRouter } from './interfaces/http/simulate.js';
+import { summariesRouter } from './interfaces/http/summaries.js';
 import { webApp } from './interfaces/http/web-app.js';
 import { LiveHub } from './interfaces/ws/live-hub.js';
 
@@ -101,12 +104,23 @@ const commentator = new Commentator(
   logger,
   { wicketGapMs: 60_000, sixGapMs: 4 * 60_000 },
 );
+const summaries = new Summaries(
+  ai,
+  matches,
+  balls,
+  new PostgresSummaryRepository(pool),
+  bus,
+  () => hub.size,
+  logger,
+);
 const engine = new MatchEngine(DEMO_MATCH_ID, {
   // Only the server that bowls the ball writes about it, so no call is made twice.
   publisher: {
     publish: (message) => {
       bus.publish(message);
-      if (message.type === 'ball') commentator.onBall(message);
+      if (message.type !== 'ball') return;
+      commentator.onBall(message);
+      summaries.onBall(message);
     },
   },
   matches,
@@ -151,6 +165,7 @@ const app = createApp({
       new Predictions(matches, predictions),
       new RateLimiter({ limit: 30, windowMs: 60_000 }),
     ),
+    summariesRouter(summaries),
     chatRouter(
       auth,
       // The limit of the brief: 5 messages in 10 seconds.

@@ -5,7 +5,7 @@ import {
   type Delivery,
   type InningsState,
 } from '@krikbuzz/shared/cricket';
-import { factsOf } from '../src/application/ask-match.js';
+import { factsOf } from '../src/application/match-facts.js';
 import type { MatchQueries } from '../src/application/match-queries.js';
 import { toBallMessage } from '../src/application/messages.js';
 import type { NewBall } from '../src/application/ports.js';

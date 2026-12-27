@@ -5,3 +5,4 @@ export * from './chat.js';
 export * from './live.js';
 export * from './match.js';
 export * from './predictions.js';
+export * from './summary.js';

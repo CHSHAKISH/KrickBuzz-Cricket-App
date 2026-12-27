@@ -1,13 +1,12 @@
-import type { Answer, CurrentRun } from '@krikbuzz/shared';
-import { matchResult, replayBalls, toInningsScorecard } from '@krikbuzz/shared/cricket';
+import type { Answer } from '@krikbuzz/shared';
 import { z } from 'zod';
-import { answerLookup, type MatchFacts } from '../domain/ask/answer.js';
+import { answerLookup } from '../domain/ask/answer.js';
 import { LOOKUPS, type Lookup, type LookupName } from '../domain/ask/lookup.js';
 import { matchWords } from '../domain/ask/match-words.js';
 import type { Ai } from './ai/ai.js';
 import { AiUnavailableError } from './ai/ports.js';
 import type { MatchQueries } from './match-queries.js';
-import { toTeam } from './messages.js';
+import { factsOf } from './match-facts.js';
 import type { Log } from './ports.js';
 import { lineupsFor } from './replay.js';
 
@@ -139,14 +138,4 @@ export class AskMatch {
     if (this.plans.size >= REMEMBERED && !oldest.done) this.plans.delete(oldest.value);
     this.plans.set(key, plan);
   }
-}
-
-export function factsOf({ teams, balls }: Pick<CurrentRun, 'teams' | 'balls'>): MatchFacts {
-  const innings = replayBalls(teams, balls);
-  return {
-    teams,
-    balls,
-    innings: innings.map((state) => toInningsScorecard(state, toTeam)),
-    result: matchResult(innings[0], innings[1], (id) => toTeam(id).name),
-  };
 }

@@ -3,6 +3,7 @@ import { ballSchema } from './ball.js';
 import { chatMessageSchema } from './chat.js';
 import { matchIdSchema } from './match.js';
 import { leaderboardMessageSchema } from './predictions.js';
+import { summarySchema } from './summary.js';
 
 /** The query of `/ws?matchId=<id>&since=<seq>`. */
 export const liveQuerySchema = z.object({
@@ -36,6 +37,7 @@ export const matchMessageSchema = z.discriminatedUnion('type', [
   leaderboardMessageSchema,
   commentaryMessageSchema,
   chatMessageSchema,
+  summarySchema,
 ]);
 
 export const liveMessageSchema = z.discriminatedUnion('type', [
@@ -44,6 +46,7 @@ export const liveMessageSchema = z.discriminatedUnion('type', [
   leaderboardMessageSchema,
   commentaryMessageSchema,
   chatMessageSchema,
+  summarySchema,
 ]);
 
 export type Welcome = z.infer<typeof welcomeSchema>;

@@ -22,7 +22,7 @@ beforeAll(async () => {
 afterAll(() => db.drop());
 beforeEach(async () => {
   await db.pool.query(
-    `TRUNCATE commentary, balls, innings, simulator_lease;
+    `TRUNCATE commentary, balls, innings, simulator_lease CASCADE;
      UPDATE matches SET last_seq = 0, current_run = 1;`,
   );
 });
