@@ -59,6 +59,7 @@ async function open(path: string, session: AuthResponse | null = asha) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    follow: () => () => undefined,
   };
   render(<App match={store as unknown as MatchStore} session={new SessionStore()} />);
   await act(async () => {
@@ -75,6 +76,7 @@ beforeEach(() => {
       const scope = new URL(path, 'http://x').searchParams.get('scope');
       return Promise.resolve(Response.json({ matchId: 'demo', scope, leaderboard: board }));
     }
+    if (path.includes('/summaries')) return Promise.resolve(Response.json({ summaries: [] }));
     if (init.method !== 'POST') {
       reads += 1;
       return Promise.resolve(Response.json(saved));

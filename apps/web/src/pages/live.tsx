@@ -1,5 +1,6 @@
 import { Feed } from '../components/feed.js';
 import { Predict } from '../components/predict.js';
+import { InningsStory } from '../components/innings-story.js';
 import { InningsCard } from '../components/scorecard.js';
 import type { MatchState } from '../match/match-state.js';
 import styles from './live.module.css';
@@ -11,6 +12,7 @@ export function LivePage({ match }: { match: MatchState }) {
       {match.previousResult !== null && (
         <p className={styles.previous}>Last match: {match.previousResult}</p>
       )}
+      <InningsStory />
       <Predict match={match} />
       <div className={styles.columns}>
         {/* The key starts a new run with a short list again. */}

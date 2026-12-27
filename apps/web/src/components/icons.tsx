@@ -33,6 +33,20 @@ export const ScorecardIcon = () => (
   </Icon>
 );
 
+export const ChatIcon = () => (
+  <Icon>
+    <path d="M4 5h16v11H10l-5 4v-4H4Z" />
+    <path d="M8 9h8M8 12h5" />
+  </Icon>
+);
+
+export const AskIcon = () => (
+  <Icon>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 16.8v.1" />
+  </Icon>
+);
+
 export const TrophyIcon = () => (
   <Icon>
     <path d="M7 4h10v6a5 5 0 0 1-10 0ZM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 15v4M8 20h8" />

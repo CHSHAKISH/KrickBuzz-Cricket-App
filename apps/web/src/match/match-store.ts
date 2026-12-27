@@ -29,6 +29,7 @@ export class MatchStore {
     overResult: null,
   };
   private readonly listeners = new Set<() => void>();
+  private readonly followers = new Set<(message: LiveMessage) => void>();
   private readonly connection: LiveConnection;
   private loading = false;
   /** Balls that arrived while the match was being loaded. */
@@ -55,6 +56,14 @@ export class MatchStore {
     this.listeners.add(listener);
     return () => {
       this.listeners.delete(listener);
+    };
+  };
+
+  /** Hands over every live message, for parts of the app that are not about the score. */
+  readonly follow = (follower: (message: LiveMessage) => void): (() => void) => {
+    this.followers.add(follower);
+    return () => {
+      this.followers.delete(follower);
     };
   };
 
@@ -103,6 +112,7 @@ export class MatchStore {
   }
 
   private receive(message: LiveMessage): void {
+    for (const follower of this.followers) follower(message);
     // Types this version does not know are ignored, so the server can add new ones.
     switch (message.type) {
       case 'welcome':

@@ -1,13 +1,24 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useTheme } from '../lib/theme.js';
-import { LiveIcon, MoonIcon, ScorecardIcon, SunIcon, TrophyIcon } from './icons.js';
+import {
+  AskIcon,
+  ChatIcon,
+  LiveIcon,
+  MoonIcon,
+  ScorecardIcon,
+  SunIcon,
+  TrophyIcon,
+} from './icons.js';
 import styles from './layout.module.css';
 
 const PAGES = [
   { path: '/', label: 'Live', Icon: LiveIcon },
   { path: '/scorecard', label: 'Scorecard', Icon: ScorecardIcon },
-  { path: '/leaderboard', label: 'Leaderboard', Icon: TrophyIcon },
+  { path: '/chat', label: 'Chat', Icon: ChatIcon },
+  { path: '/ask', label: 'Ask', Icon: AskIcon },
+  // Short, so that five names fit next to each other on a small phone.
+  { path: '/leaderboard', label: 'Leaders', Icon: TrophyIcon },
 ];
 
 /** The frame around every page: header, navigation and the main area. */

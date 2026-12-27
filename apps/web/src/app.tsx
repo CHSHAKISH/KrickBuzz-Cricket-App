@@ -8,7 +8,9 @@ import { Layout } from './components/layout.js';
 import { Message } from './components/message.js';
 import { MatchProvider } from './match/match-context.js';
 import type { MatchStore } from './match/match-store.js';
+import { AskPage } from './pages/ask.js';
 import { AuthPage } from './pages/auth.js';
+import { ChatPage } from './pages/chat.js';
 import { LeaderboardPage } from './pages/leaderboard.js';
 import { LivePage } from './pages/live.js';
 import { MatchPage } from './pages/match-page.js';
@@ -30,6 +32,12 @@ export function App({ match, session }: { match: MatchStore; session: SessionSto
                 </Route>
                 <Route path="/scorecard">
                   <MatchPage>{(state) => <ScorecardPage match={state} />}</MatchPage>
+                </Route>
+                <Route path="/chat">
+                  <MatchPage>{() => <ChatPage />}</MatchPage>
+                </Route>
+                <Route path="/ask">
+                  <MatchPage>{() => <AskPage />}</MatchPage>
                 </Route>
                 <Route path="/leaderboard">
                   <LeaderboardPage />

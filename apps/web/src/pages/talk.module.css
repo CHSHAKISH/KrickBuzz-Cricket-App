@@ -1,0 +1,93 @@
+/* Shared by the chat and "Ask the match". */
+.page {
+  display: grid;
+  gap: 14px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 0;
+}
+
+.page > :not(.list) {
+  margin-inline: 16px;
+}
+
+.page h1 {
+  font-size: 34px;
+}
+
+.note {
+  color: var(--muted);
+}
+
+.list {
+  border-block: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.list li {
+  /* Keeps an answer clear of the navigation bar when we scroll to it. */
+  scroll-margin-block: 90px;
+  padding: 10px 16px;
+  overflow-wrap: anywhere;
+}
+
+.list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.mine {
+  background: color-mix(in srgb, var(--board-accent) 14%, transparent);
+}
+
+.who time {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.question {
+  font-weight: 700;
+}
+
+.ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ideas button,
+.problem button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--brand);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.ideas button[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.problem {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.failure {
+  color: var(--wicket);
+  font-weight: 500;
+}
+
+.failure:empty {
+  display: none;
+}
+
+@media (min-width: 720px) {
+  .list {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+}

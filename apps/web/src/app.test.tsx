@@ -1,39 +1,13 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeStore } from '../test/fake-store.js';
 import { bowled, dot, FakeMatch, four, six } from '../test/fake-match.js';
 import { App } from './app.js';
 import { SessionStore } from './auth/session-store.js';
 import { lastMoment } from './components/announcer.js';
 import type { ConnectionStatus } from './match/live-connection.js';
 import { fromCurrentRun } from './match/match-state.js';
-import type { MatchSnapshot, MatchStore } from './match/match-store.js';
-
-/** A store whose content the test sets directly. */
-function fakeStore() {
-  let snapshot: MatchSnapshot = {
-    match: null,
-    connection: 'connecting',
-    error: null,
-    overResult: null,
-  };
-  const listeners = new Set<() => void>();
-  const store = {
-    getSnapshot: () => snapshot,
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    load: vi.fn(() => Promise.resolve()),
-  };
-  const set = (change: Partial<MatchSnapshot>) => {
-    act(() => {
-      snapshot = { ...snapshot, ...change };
-      for (const listener of listeners) listener();
-    });
-  };
-  return { store: store as unknown as MatchStore, load: store.load, set };
-}
 
 const state = (server: FakeMatch) => fromCurrentRun(server.current(), null);
 
