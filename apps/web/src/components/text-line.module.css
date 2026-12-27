@@ -1,5 +1,7 @@
 .form {
   display: grid;
+  /* Lets the input shrink on small phones instead of making the page wider. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
 }
 
@@ -22,7 +24,7 @@
   background: var(--surface);
 }
 
-.line button {
+.line button[type='submit'] {
   min-width: 72px;
   min-height: 48px;
   padding: 0 14px;
@@ -33,7 +35,7 @@
   font-weight: 700;
 }
 
-.line button[aria-disabled='true'] {
+.line button[type='submit'][aria-disabled='true'] {
   cursor: progress;
   opacity: 0.7;
 }

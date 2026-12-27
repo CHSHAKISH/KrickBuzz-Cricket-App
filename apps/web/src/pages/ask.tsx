@@ -2,6 +2,8 @@ import { MAX_QUESTION_LENGTH, type Answer } from '@krikbuzz/shared';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api/client.js';
 import { TextLine } from '../components/text-line.js';
+import { VoiceButton } from '../components/voice-button.js';
+import { canListen } from '../voice/voice.js';
 import styles from './talk.module.css';
 
 const IDEAS = [
@@ -29,7 +31,8 @@ export function AskPage() {
     newest.current?.scrollIntoView({ block: 'nearest' });
   }, [exchanges]);
 
-  const ask = async (question: string): Promise<string | null> => {
+  /** Either the answer, or a problem to show. */
+  const ask = async (question: string): Promise<{ answer?: string; problem?: string }> => {
     const id = (exchanges[0]?.id ?? 0) + 1;
     setProblem(null);
     setExchanges((list) => [{ id, question, answer: null }, ...list]);
@@ -39,14 +42,24 @@ export function AskPage() {
         body: { question },
       });
       setExchanges((list) => list.map((item) => (item.id === id ? { ...item, answer } : item)));
-      return null;
+      return { answer: answer.answer };
     } catch (error) {
       setExchanges((list) => list.filter((item) => item.id !== id));
-      return error instanceof ApiError ? error.message : 'Something went wrong. Try again.';
+      const known = error instanceof ApiError;
+      return { problem: known ? error.message : 'Something went wrong. Try again.' };
     }
   };
+  const askAloud = async (spoken: string) => {
+    if (waiting) {
+      setProblem('One moment. The last question is still being answered.');
+      return null;
+    }
+    const { answer, problem: failure } = await ask(spoken.slice(0, MAX_QUESTION_LENGTH));
+    setProblem(failure ?? null);
+    return answer ?? failure ?? null;
+  };
   const askIdea = async (idea: string) => {
-    if (!waiting) setProblem(await ask(idea));
+    if (!waiting) setProblem((await ask(idea)).problem ?? null);
   };
 
   return (
@@ -54,14 +67,17 @@ export function AskPage() {
       <h1>Ask the match</h1>
       <p className={styles.note}>
         AI works out what you mean. Every number in the answer comes from the saved balls.
+        {canListen() && ' Tap the microphone to ask aloud and hear the answer.'}
       </p>
       <TextLine
         label="Your question"
         placeholder="Who is the top scorer?"
         maxLength={MAX_QUESTION_LENGTH}
         button="Ask"
-        onSend={ask}
-      />
+        onSend={async (question) => (await ask(question)).problem ?? null}
+      >
+        {canListen() && <VoiceButton onQuestion={askAloud} onProblem={setProblem} />}
+      </TextLine>
       <p role="alert" className={styles.failure}>
         {problem}
       </p>

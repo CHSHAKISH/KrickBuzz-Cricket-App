@@ -1,6 +1,7 @@
 /* Shared by the chat and "Ask the match". */
 .page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   max-width: 720px;
   margin: 0 auto;

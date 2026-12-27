@@ -200,8 +200,33 @@ describe('ask the match', () => {
     expect(texts()).toEqual(['9.27 runs an over.']);
   });
 
+  it('hears a question and reads the answer aloud', async () => {
+    const recognition = Object.assign(new EventTarget(), { start: vi.fn(), abort: vi.fn() });
+    const speak = vi.fn<(speech: { text: string }) => void>();
+    vi.stubGlobal('SpeechRecognition', function () {
+      return recognition;
+    });
+    vi.stubGlobal('SpeechSynthesisUtterance', function (text: string) {
+      return Object.assign(new EventTarget(), { text });
+    });
+    vi.stubGlobal('speechSynthesis', { speak, cancel: vi.fn() });
+    await open('/ask');
+    reply = () => Response.json({ answer: 'MM, 34/4.', answered: true });
+    await userEvent.click(screen.getByRole('button', { name: 'Ask by voice' }));
+    const results = [[{ transcript: 'what is the score' }]];
+    await act(async () => {
+      recognition.dispatchEvent(Object.assign(new Event('result'), { results }));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(posts[0]?.body).toEqual({ question: 'what is the score' });
+    expect(texts()).toEqual(['MM, 34/4.']);
+    expect(speak.mock.lastCall?.[0].text).toBe('MM, 34 for 4.');
+  });
+
   it('removes a question that could not be asked and says why', async () => {
     await open('/ask');
+    // This browser cannot listen.
+    expect(screen.queryByRole('button', { name: 'Ask by voice' })).toBeNull();
     reply = problem(429, 'RATE_LIMITED', 'Too many requests. Try again in 9 s.');
     await userEvent.click(screen.getByRole('button', { name: 'Who is winning?' }));
     expect(screen.getByText('Too many requests. Try again in 9 s.')).toBeDefined();
