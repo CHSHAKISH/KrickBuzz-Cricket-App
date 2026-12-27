@@ -1,12 +1,13 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useTheme } from '../lib/theme.js';
-import { LiveIcon, MoonIcon, ScorecardIcon, SunIcon } from './icons.js';
+import { LiveIcon, MoonIcon, ScorecardIcon, SunIcon, TrophyIcon } from './icons.js';
 import styles from './layout.module.css';
 
 const PAGES = [
   { path: '/', label: 'Live', Icon: LiveIcon },
   { path: '/scorecard', label: 'Scorecard', Icon: ScorecardIcon },
+  { path: '/leaderboard', label: 'Leaderboard', Icon: TrophyIcon },
 ];
 
 /** The frame around every page: header, navigation and the main area. */

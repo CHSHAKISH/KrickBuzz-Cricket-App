@@ -33,6 +33,12 @@ export const ScorecardIcon = () => (
   </Icon>
 );
 
+export const TrophyIcon = () => (
+  <Icon>
+    <path d="M7 4h10v6a5 5 0 0 1-10 0ZM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 15v4M8 20h8" />
+  </Icon>
+);
+
 export const AccountIcon = () => (
   <Icon>
     <circle cx="12" cy="8" r="4" />

@@ -1,4 +1,4 @@
-import type { Ball, CurrentRun, LiveMessage } from '@krikbuzz/shared';
+import type { Ball, CurrentRun, LeaderboardMessage, LiveMessage } from '@krikbuzz/shared';
 import { api, ApiError } from '../api/client.js';
 import { LiveConnection, type ConnectionStatus } from './live-connection.js';
 import { addBall, fromCurrentRun, type MatchState } from './match-state.js';
@@ -9,6 +9,8 @@ export interface MatchSnapshot {
   readonly connection: ConnectionStatus;
   /** Why the first load failed. Later failures only show in `connection`. */
   readonly error: string | null;
+  /** The latest over that was scored for predictions, while we were connected. */
+  readonly overResult: LeaderboardMessage | null;
 }
 
 /** After this long away, one compressed download is smaller than replaying every ball. */
@@ -20,7 +22,12 @@ const RETRY_LOAD_MS = 3_000;
  * it up to date from the WebSocket. React reads it through `useMatch`.
  */
 export class MatchStore {
-  private snapshot: MatchSnapshot = { match: null, connection: 'connecting', error: null };
+  private snapshot: MatchSnapshot = {
+    match: null,
+    connection: 'connecting',
+    error: null,
+    overResult: null,
+  };
   private readonly listeners = new Set<() => void>();
   private readonly connection: LiveConnection;
   private loading = false;
@@ -105,6 +112,9 @@ export class MatchStore {
       case 'ball':
         this.waiting.push(message);
         if (!this.loading) this.addWaiting();
+        break;
+      case 'leaderboard':
+        this.update({ overResult: message });
         break;
     }
   }

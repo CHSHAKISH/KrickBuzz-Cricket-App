@@ -11,7 +11,12 @@ import type { MatchSnapshot, MatchStore } from './match/match-store.js';
 
 /** A store whose content the test sets directly. */
 function fakeStore() {
-  let snapshot: MatchSnapshot = { match: null, connection: 'connecting', error: null };
+  let snapshot: MatchSnapshot = {
+    match: null,
+    connection: 'connecting',
+    error: null,
+    overResult: null,
+  };
   const listeners = new Set<() => void>();
   const store = {
     getSnapshot: () => snapshot,
